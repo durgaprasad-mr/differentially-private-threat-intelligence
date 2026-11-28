@@ -1,104 +1,361 @@
 {
+  "schema_version": 2,
   "synthetic_seed": 6184,
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Linux",
+    "architecture": "x86_64",
+    "packages": {
+      "dpti": "0.3.0",
+      "numpy": "2.5.5",
+      "opendp": "0.15.1"
+    }
+  },
+  "public_mean_bounds": [
+    5.0,
+    10.0,
+    20.0
+  ],
+  "plot_reference_bound": 10.0,
   "trials_per_aggregate_setting": 32,
   "aggregates": [
     {
       "rows": 64,
       "epsilon": 0.2,
-      "relative_count_mae": 0.10606372070293926,
-      "severity_mean_mae": 2.55483452903048,
-      "histogram_mae_per_bin": 3.8441679937778477
+      "relative_count_mae": 0.06335579467022132,
+      "severity_mean_mae": 2.746571097923818,
+      "histogram_mae_per_bin": 3.879998962682869,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 1.2013806480170826,
+          "absolute_error_sd": 1.4351939203903057,
+          "clipping_only_mae": 0.8282213534186946
+        },
+        {
+          "max_value": 10.0,
+          "mae": 2.746571097923818,
+          "absolute_error_sd": 2.7481387275108515,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 6.282401133782528,
+          "absolute_error_sd": 5.051573931636244,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 64,
       "epsilon": 0.5,
-      "relative_count_mae": 0.03631542292550941,
-      "severity_mean_mae": 0.8968708175794867,
-      "histogram_mae_per_bin": 1.9683948670545466
+      "relative_count_mae": 0.0333056146355566,
+      "severity_mean_mae": 0.9694401736150889,
+      "histogram_mae_per_bin": 1.6291250503895054,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 1.0761340438385891,
+          "absolute_error_sd": 0.8741367028460736,
+          "clipping_only_mae": 0.8355038857158378
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.9694401736150889,
+          "absolute_error_sd": 0.936369507649327,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 2.7360905180069155,
+          "absolute_error_sd": 2.870287677872094,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 64,
       "epsilon": 1.0,
-      "relative_count_mae": 0.01563274979197647,
-      "severity_mean_mae": 0.6194941068080506,
-      "histogram_mae_per_bin": 0.8931607787882467
+      "relative_count_mae": 0.020248569477167043,
+      "severity_mean_mae": 0.535558742885853,
+      "histogram_mae_per_bin": 0.928934449353916,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.9935429264600839,
+          "absolute_error_sd": 0.44101321577159824,
+          "clipping_only_mae": 0.8529964360845563
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.535558742885853,
+          "absolute_error_sd": 0.49647337517045204,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 1.9071889444946557,
+          "absolute_error_sd": 2.434107175632284,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 64,
       "epsilon": 2.0,
-      "relative_count_mae": 0.007742757300249158,
-      "severity_mean_mae": 0.2540917468386017,
-      "histogram_mae_per_bin": 0.4978248002517241
+      "relative_count_mae": 0.008354667184812967,
+      "severity_mean_mae": 0.33976150273375694,
+      "histogram_mae_per_bin": 0.5049857678962405,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.7914404098730186,
+          "absolute_error_sd": 0.26865529920762365,
+          "clipping_only_mae": 0.8125450098137008
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.33976150273375694,
+          "absolute_error_sd": 0.3421230121047138,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.5628765203840131,
+          "absolute_error_sd": 0.4386890831913138,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 512,
       "epsilon": 0.2,
-      "relative_count_mae": 0.007673531946336243,
-      "severity_mean_mae": 0.3374212664983466,
-      "histogram_mae_per_bin": 4.609691819544789
+      "relative_count_mae": 0.012532778432834391,
+      "severity_mean_mae": 0.5224847161116613,
+      "histogram_mae_per_bin": 5.095586000400409,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.8826975089888607,
+          "absolute_error_sd": 0.28880664863961264,
+          "clipping_only_mae": 0.8546307664328813
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.5224847161116613,
+          "absolute_error_sd": 0.5277889219673547,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.5542992460241911,
+          "absolute_error_sd": 0.44955981479668106,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 512,
       "epsilon": 0.5,
-      "relative_count_mae": 0.0039971366934298536,
-      "severity_mean_mae": 0.18217263052133714,
-      "histogram_mae_per_bin": 1.9186319576132833
+      "relative_count_mae": 0.004423884815962443,
+      "severity_mean_mae": 0.12797302386543938,
+      "histogram_mae_per_bin": 2.0274185397897684,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.8774487454301928,
+          "absolute_error_sd": 0.12178255643425845,
+          "clipping_only_mae": 0.8504381911334477
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.12797302386543938,
+          "absolute_error_sd": 0.13066397642291305,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.4461401965455104,
+          "absolute_error_sd": 0.4054861199813038,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 512,
       "epsilon": 1.0,
-      "relative_count_mae": 0.0021249063031345966,
-      "severity_mean_mae": 0.08295350279941471,
-      "histogram_mae_per_bin": 0.9750438816041574
+      "relative_count_mae": 0.0031385618862084415,
+      "severity_mean_mae": 0.08089791661489831,
+      "histogram_mae_per_bin": 0.939549855827736,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.8469276403206202,
+          "absolute_error_sd": 0.08169829342536945,
+          "clipping_only_mae": 0.8614081689008648
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.08089791661489831,
+          "absolute_error_sd": 0.08299111093369477,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.13053394434359333,
+          "absolute_error_sd": 0.09984969712813858,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 512,
       "epsilon": 2.0,
-      "relative_count_mae": 0.0008622508684196437,
-      "severity_mean_mae": 0.029730834683396046,
-      "histogram_mae_per_bin": 0.47597084794044203
+      "relative_count_mae": 0.0010310024430814496,
+      "severity_mean_mae": 0.039965248106248186,
+      "histogram_mae_per_bin": 0.5075723562702091,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.8576278626367067,
+          "absolute_error_sd": 0.05502814471357922,
+          "clipping_only_mae": 0.8549851055535476
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.039965248106248186,
+          "absolute_error_sd": 0.03546469988526321,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.08964117550777861,
+          "absolute_error_sd": 0.0929009168002932,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 4096,
       "epsilon": 0.2,
-      "relative_count_mae": 0.0009437262582909431,
-      "severity_mean_mae": 0.055465882247344556,
-      "histogram_mae_per_bin": 4.596402584601452
+      "relative_count_mae": 0.001317151502548554,
+      "severity_mean_mae": 0.055561656940414705,
+      "histogram_mae_per_bin": 4.812099186537194,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.8467888652131894,
+          "absolute_error_sd": 0.043911510018812175,
+          "clipping_only_mae": 0.8494936076540288
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.055561656940414705,
+          "absolute_error_sd": 0.06512166585440853,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.09742870955141689,
+          "absolute_error_sd": 0.11185844381554956,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 4096,
       "epsilon": 0.5,
-      "relative_count_mae": 0.0006030904528784679,
-      "severity_mean_mae": 0.029119627660648822,
-      "histogram_mae_per_bin": 1.913814195362247
+      "relative_count_mae": 0.0005323952031405788,
+      "severity_mean_mae": 0.02612497531618599,
+      "histogram_mae_per_bin": 2.0308384258993994,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.8479918476830279,
+          "absolute_error_sd": 0.02391008349717144,
+          "clipping_only_mae": 0.8467500597519142
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.02612497531618599,
+          "absolute_error_sd": 0.02343064685248204,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.02703747975432938,
+          "absolute_error_sd": 0.029476328206296507,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 4096,
       "epsilon": 1.0,
-      "relative_count_mae": 0.0003007558049417519,
-      "severity_mean_mae": 0.008034548467483527,
-      "histogram_mae_per_bin": 0.9696255021958068
+      "relative_count_mae": 0.00027446670985892263,
+      "severity_mean_mae": 0.011863983118083288,
+      "histogram_mae_per_bin": 1.0402219182597408,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.8483150397512556,
+          "absolute_error_sd": 0.019194634465614455,
+          "clipping_only_mae": 0.8485198765312153
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.011863983118083288,
+          "absolute_error_sd": 0.012230037400357588,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.014602196523680194,
+          "absolute_error_sd": 0.01617928946851221,
+          "clipping_only_mae": 0.0
+        }
+      ]
     },
     {
       "rows": 4096,
       "epsilon": 2.0,
-      "relative_count_mae": 0.00010379436988709051,
-      "severity_mean_mae": 0.00447461612576272,
-      "histogram_mae_per_bin": 0.4940665503890453
+      "relative_count_mae": 0.0001347228167490576,
+      "severity_mean_mae": 0.0037307746297332856,
+      "histogram_mae_per_bin": 0.47358839805306774,
+      "severity_mean_by_bound": [
+        {
+          "max_value": 5.0,
+          "mae": 0.8529243028035679,
+          "absolute_error_sd": 0.02092809164930981,
+          "clipping_only_mae": 0.8539939053479093
+        },
+        {
+          "max_value": 10.0,
+          "mae": 0.0037307746297332856,
+          "absolute_error_sd": 0.0028648835657418513,
+          "clipping_only_mae": 0.0
+        },
+        {
+          "max_value": 20.0,
+          "mae": 0.009518001683738092,
+          "absolute_error_sd": 0.009681317739948984,
+          "clipping_only_mae": 0.0
+        }
+      ]
     }
   ],
   "models": {
-    "classification_accuracy": 0.99,
+    "classification_accuracy": 0.9766666666666667,
     "majority_baseline_accuracy": 0.3333333333333333,
     "anomaly_threshold": 4,
     "anomaly_recall": 1.0,
-    "anomaly_false_positive_rate": 0.016666666666666666
+    "anomaly_false_positive_rate": 0.02
   },
   "windows": {
     "rows": 40000,
-    "serial_seconds": 0.013911190000271745,
-    "two_worker_seconds": 0.02838007300033496,
-    "forecast_mae": 41.66151619603435,
-    "last_release_baseline_mae": 51.92207762137142
+    "serial_seconds": 0.019777518999944732,
+    "two_worker_seconds": 0.15787114899967492,
+    "forecast_mae": 57.871878751201926,
+    "last_release_baseline_mae": 71.50022980182506
   }
 }

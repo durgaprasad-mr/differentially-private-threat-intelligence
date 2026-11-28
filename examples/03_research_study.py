@@ -2,7 +2,10 @@
 
 import argparse
 import json
+import math
+import platform
 from concurrent.futures import ProcessPoolExecutor
+from importlib.metadata import version
 from pathlib import Path
 from time import perf_counter
 
@@ -22,32 +25,56 @@ INK, MUTED, BG, PANEL = "#edf5fd", "#a6b9d1", "#0e1623", "#172438"
 TEAL, AMBER, VIOLET = "#6bead0", "#ffc28b", "#bfbaff"
 EDGES = tuple(np.linspace(0, 10, 11))
 EPSILONS = (0.2, 0.5, 1.0, 2.0)
+DATASET_SIZES = (64, 512, 4096)
+REFERENCE_BOUND = 10.0
 
 
-def aggregate_study(rng, trials):
+def aggregate_study(rng, trials, bounds):
     rows = []
-    for size in (64, 512, 4096):
+    for size in DATASET_SIZES:
         for epsilon in EPSILONS:
             errors = []
+            mean_errors = {bound: [] for bound in bounds}
+            clipping_errors = {bound: [] for bound in bounds}
             for _ in range(trials):
                 values = rng.beta(2.5, 2.5, size=size) * 10
+                true_mean = values.mean()
                 true_bins = np.histogram(values, bins=EDGES)[0]
                 histogram = DPAggregations.dp_histogram(values, EDGES, epsilon)[1]
                 errors.append(
                     (
                         abs(DPAggregations.dp_count(size, epsilon) - size) / size,
-                        abs(DPAggregations.dp_mean(values, 10, epsilon) - values.mean()),
                         np.abs(histogram - true_bins).mean(),
                     )
                 )
-            count, mean, histogram = np.mean(errors, axis=0)
+                for bound in bounds:
+                    private_mean = DPAggregations.dp_mean(values, bound, epsilon)
+                    mean_errors[bound].append(abs(private_mean - true_mean))
+                    clipped_mean = np.clip(values, -bound, bound).mean()
+                    clipping_errors[bound].append(abs(clipped_mean - true_mean))
+            count_mae, histogram_mae = np.mean(errors, axis=0)
+            metrics = [
+                {
+                    "max_value": bound,
+                    "mae": float(np.mean(mean_errors[bound])),
+                    "absolute_error_sd": (
+                        float(np.std(mean_errors[bound], ddof=1)) if trials > 1 else None
+                    ),
+                    "clipping_only_mae": float(np.mean(clipping_errors[bound])),
+                }
+                for bound in bounds
+            ]
+            reference = next(
+                item["mae"] for item in metrics if item["max_value"] == REFERENCE_BOUND
+            )
             rows.append(
                 {
                     "rows": size,
                     "epsilon": epsilon,
-                    "relative_count_mae": float(count),
-                    "severity_mean_mae": float(mean),
-                    "histogram_mae_per_bin": float(histogram),
+                    "relative_count_mae": float(count_mae),
+                    "severity_mean_mae": reference,
+                    "histogram_mae_per_bin": float(histogram_mae),
+                    "severity_mean_by_bound": metrics,
                 }
             )
     return rows
@@ -144,7 +171,7 @@ def architecture_image(path):
 def utility_image(path, metrics):
     fig, ax = plt.subplots(figsize=(9, 4.6), facecolor=BG)
     ax.set_facecolor(PANEL)
-    for size, accent in zip((64, 512, 4096), (AMBER, VIOLET, TEAL)):
+    for size, accent in zip(DATASET_SIZES, (AMBER, VIOLET, TEAL)):
         points = [row["severity_mean_mae"] for row in metrics if row["rows"] == size]
         ax.plot(EPSILONS, points, "o-", label=f"{size:,} rows", color=accent, linewidth=2)
     ax.set_xticks(EPSILONS, [str(value) for value in EPSILONS])
@@ -155,7 +182,7 @@ def utility_image(path, metrics):
     ax.grid(axis="y", color="#30415b", alpha=0.75)
     ax.legend(facecolor=BG, edgecolor="#30415b", labelcolor=INK)
     fig.text(0.13, 0.90, "Privacy and utility", fontsize=25, weight="bold", color=INK)
-    fig.text(0.13, 0.82, "Bounded severity mean on synthetic feeds", fontsize=13, color=MUTED)
+    fig.text(0.13, 0.82, "Synthetic severity means with public bound ±10", fontsize=13, color=MUTED)
     fig.subplots_adjust(top=0.75, left=0.13, right=0.95, bottom=0.17)
     fig.savefig(path, dpi=144, facecolor=BG)
     plt.close(fig)
@@ -166,21 +193,39 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("study-output"))
     parser.add_argument("--trials", type=int, default=32)
     parser.add_argument("--events", type=int, default=40_000)
+    parser.add_argument("--seed", type=int, default=6184, help="Seed for synthetic inputs")
+    parser.add_argument("--mean-bounds", type=float, nargs="+", default=(5.0, 10.0, 20.0))
     args = parser.parse_args()
     if args.trials < 1 or args.events < 1:
         parser.error("trials and events must be positive")
+    if args.seed < 0:
+        parser.error("seed must be non-negative")
+    if any(not math.isfinite(bound) or bound <= 0 for bound in args.mean_bounds):
+        parser.error("mean bounds must be finite and positive")
+    bounds = sorted({REFERENCE_BOUND, *args.mean_bounds})
     args.output.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(6184)
+    aggregate_rng, model_rng, window_rng = (
+        np.random.default_rng(seed) for seed in np.random.SeedSequence(args.seed).spawn(3)
+    )
     report = {
-        "synthetic_seed": 6184,
+        "schema_version": 2,
+        "synthetic_seed": args.seed,
+        "environment": {
+            "python": platform.python_version(),
+            "platform": platform.system(),
+            "architecture": platform.machine(),
+            "packages": {name: version(name) for name in ("dpti", "numpy", "opendp")},
+        },
+        "public_mean_bounds": bounds,
+        "plot_reference_bound": REFERENCE_BOUND,
         "trials_per_aggregate_setting": args.trials,
-        "aggregates": aggregate_study(rng, args.trials),
-        "models": model_study(rng),
-        "windows": window_study(rng, args.events),
+        "aggregates": aggregate_study(aggregate_rng, args.trials, bounds),
+        "models": model_study(model_rng),
+        "windows": window_study(window_rng, args.events),
     }
     architecture_image(args.output / "architecture.png")
     utility_image(args.output / "privacy-utility.png", report["aggregates"])
-    (args.output / "study.json").write_text(json.dumps(report, indent=2) + "\n")
+    (args.output / "study.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":
