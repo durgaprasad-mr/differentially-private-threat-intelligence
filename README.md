@@ -17,10 +17,10 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install .
 dpti examples/synthetic-threats.csv --epsilon 1 count
-dpti examples/synthetic-threats.csv --epsilon 1 histogram --range 0 10 --bins 5
+dpti examples/synthetic-threats.json --epsilon 1 histogram --range 0 10 --bins 5
 ```
 
-On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Each command prints the query, noisy result, and privacy parameters as JSON. Sum and mean use a public `--max-value`. Histograms use public bin edges. The default numeric field is `severity`.
+On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Each command prints the query, noisy result, and privacy parameters as JSON. Sum and mean use a public `--max-value`. Histograms use public bin edges. The default numeric field is `severity`. The bundled CSV and JSON examples contain the same fictional rows. A histogram returns public bin centers and noisy counts that vary per release.
 
 | Workflow | Run it |
 | --- | --- |

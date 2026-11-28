@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible problem using synthetic data
+title: "Bug report — "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Share commands and a minimal synthetic input. Keep real feeds, credentials, and raw logs out of GitHub.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Include relevant public parameters and the redacted error message, if any.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: DPTI version or commit, Python version, operating system
+    validations:
+      required: true

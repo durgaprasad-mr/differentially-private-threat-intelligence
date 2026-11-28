@@ -1,0 +1,7 @@
+[
+  {"category": "phishing", "severity": 3.5},
+  {"category": "malware", "severity": 8.2},
+  {"category": "phishing", "severity": 4.7},
+  {"category": "credential-abuse", "severity": 6.5},
+  {"category": "malware", "severity": 9.1}
+]

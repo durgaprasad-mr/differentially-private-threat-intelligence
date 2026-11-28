@@ -1,6 +1,15 @@
 # Contributing
 
-Check [good first issues](https://github.com/durgaprasad-mr/differentially-private-threat-intelligence/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) for scoped tasks. Comment on an issue if you plan to take it on. For a new idea, open an issue describing the use case and the change you propose. Use synthetic examples in issues, tests, and pull requests.
+## Find a contribution
+
+- [Good first issues][first] cover small changes such as synthetic examples, documentation, and focused tests.
+- [Help wanted][help] covers privacy design, streaming and distributed systems, and experiments. A design note or a baseline measurement can be a useful first pull request.
+
+Comment on an issue when you want to take it on. Use the [issue chooser][new] to report a bug or propose a research or feature change. Keep examples synthetic and describe the result someone else can reproduce.
+
+[first]: https://github.com/durgaprasad-mr/differentially-private-threat-intelligence/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22
+[help]: https://github.com/durgaprasad-mr/differentially-private-threat-intelligence/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22
+[new]: https://github.com/durgaprasad-mr/differentially-private-threat-intelligence/issues/new/choose
 
 ## Local setup
 
