@@ -44,6 +44,7 @@ jobs:
       - run: python -m pip install dist/*.whl
       - run: |
           dpti examples/synthetic-threats.csv --epsilon 1 count
+          dpti examples/synthetic-threats.json --epsilon 1 histogram --range 0 10 --bins 5
           python examples/01_basic_analytics.py
           python examples/02_threat_sharing.py
           dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 --edges 0 5 10 --epsilon 1 --workers 2

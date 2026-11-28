@@ -1,0 +1,24 @@
+name: Research or feature proposal
+description: Propose a privacy, systems, or research improvement
+title: "Proposal — "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Proposed change
+      description: Describe the research question or user need and the smallest useful deliverable.
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy model
+      description: For privacy changes, describe adjacency, public parameters, sensitivity, and composition.
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: Evaluation
+      description: Describe synthetic inputs, a baseline, and the metrics or tests you expect to use.
+    validations:
+      required: true
