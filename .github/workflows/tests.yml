@@ -45,7 +45,7 @@ jobs:
           dpti examples/synthetic-threats.csv --epsilon 1 count
           python examples/01_basic_analytics.py
           python examples/02_threat_sharing.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: distribution
           path: dist/
