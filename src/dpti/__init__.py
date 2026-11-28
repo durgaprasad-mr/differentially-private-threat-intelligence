@@ -1,15 +1,11 @@
-"""Differentially Private Threat Intelligence Analytics at Scale.
+"""Local differentially private threat intelligence analytics."""
 
-This package provides tools for analyzing threat intelligence data
-with formal differential privacy guarantees.
-"""
+from .data import ThreatIntelligenceFeed
+from .privacy import DPAnalytics
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __author__ = "Josh Ruben"
 __email__ = "joshruben16@gmail.com"
 __license__ = "MIT"
-
-from .privacy import DPAnalytics
-from .data import ThreatIntelligenceFeed
 
 __all__ = ["DPAnalytics", "ThreatIntelligenceFeed"]

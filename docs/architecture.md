@@ -1,124 +1,27 @@
-# System Architecture
+# Architecture
 
-## Overview
+DPTI runs in a trusted local Python process. The input is a UTF-8 CSV with a header or a JSON array of objects. A pandas-style column-oriented JSON object is also accepted. Keep the file format and query configuration public and consistent across neighboring inputs.
 
-The Differentially Private Threat Intelligence (DPTI) system is built as a modular, layered architecture to support scalable privacy-preserving analytics.
+1. `ThreatIntelligenceFeed` loads records and makes the raw data available to the caller. The CLI converts the chosen numeric field independently for each row.
+2. `DPAnalytics.execute` checks the requested epsilon and delta against the instance's remaining budgets before running the query.
+3. The query computes an aggregate using the public bounds. OpenDP calibrates and samples noise, and the library applies any documented clipping to the result.
+4. The budget charges a successful release. The CLI serializes the result and the charged costs as JSON.
 
-## Component Architecture
+## Python API
 
-### 1. Data Ingestion Layer
+| Entry point | Behavior |
+| --- | --- |
+| `CountQuery(epsilon, delta=None)` | Counts rows with sensitivity one. |
+| `SumQuery(epsilon, delta=None, max_value=1.0)` | Clips every numeric value to the public interval `[-max_value, max_value]` and releases the sum. |
+| `MeanQuery(epsilon, delta=None, max_value=1.0)` | Divides a noisy bounded sum by a noisy count floored at one and clips the result to the public interval. |
+| `HistogramQuery(epsilon, delta=None, bins=10, range_tuple=(lower, upper))` | Releases counts and public bin centers. Values outside the range are omitted. |
+| `DPAggregations.dp_quantile(values, q, epsilon, delta=None, max_value=bound)` | Releases a quantile for a public absolute bound and `q` between zero and one. The estimate can be noisy for wide bounds. |
 
-**Purpose**: Load and normalize threat intelligence from various sources.
+Queries called directly with `query.execute(data)` or through `DPAggregations` are individual releases. Use `DPAnalytics` for the query classes or account for the costs of direct calls independently. For an existing exact count, `DPAnalytics.count` accepts a caller-supplied sensitivity and optional per-release costs. Omitting epsilon spends the available epsilon for that call. `DPAnalytics.reset_budget()` is for switching to an independent privacy unit population.
 
-**Components**:
-- `loaders.py`: Data source connectors (CSV, JSON, APIs)
-- `normalizer.py`: Schema normalization and standardization
-- `validators.py`: Data validation and quality checks
+Both example scripts use synthetic data and can be run after installing the package.
 
-**Key Features**:
-- Multi-format support (CSV, JSON, STIX, etc.)
-- Deduplication and conflict resolution
-- Schema mapping and transformation
-
-### 2. Privacy Mechanisms Layer
-
-**Purpose**: Implement and manage differential privacy mechanisms.
-
-**Components**:
-- `mechanisms.py`: Core DP algorithms (Laplace, Gaussian, Exponential)
-- `composition.py`: Composition theorems for budget management
-- `budget.py`: Privacy budget tracking and enforcement
-- `calibration.py`: Automatic noise calibration
-
-**Key Features**:
-- Multiple DP mechanisms
-- Automatic sensitivity calculation
-- Privacy budget accounting
-- Composition safety guarantees
-
-### 3. Analytics Engine
-
-**Purpose**: Execute queries on protected data.
-
-**Components**:
-- `queries.py`: Query implementations
-- `aggregations.py`: Aggregation functions with DP
-- `ml.py`: Machine learning with differential privacy
-
-**Key Features**:
-- Count and sum queries
-- Aggregations (mean, percentile, histogram)
-- Statistical analysis
-- Private model training
-
-### 4. API & Integration Layer
-
-**Purpose**: Provide external interfaces.
-
-**Components**:
-- `routes.py`: REST API endpoints
-- `auth.py`: Authentication and authorization
-
-**Key Features**:
-- REST API for query submission
-- Python SDK
-- SQL query interface (future)
-
-### 5. Utilities & Infrastructure
-
-**Components**:
-- `logging.py`: Audit logging
-- `metrics.py`: Performance monitoring
-- `config.py`: Configuration management
-
-## Data Flow
-
+```bash
+python examples/01_basic_analytics.py
+python examples/02_threat_sharing.py
 ```
-Threat Intelligence Sources
-    ↓
-[Data Ingestion & Normalization]
-    ↓
-Standardized TI Dataset
-    ↓
-[User Query]
-    ↓
-[Privacy Budget Allocation]
-    ↓
-[Query Execution with DP Mechanisms]
-    ↓
-[Result Sanitization]
-    ↓
-Differentially Private Results
-```
-
-## Deployment Architecture
-
-### Single Machine
-- Suitable for prototyping and small datasets
-- All components in single process
-
-### Distributed (PySpark)
-- Distributed query execution
-- Privacy budget management across nodes
-- Large-scale threat intelligence processing
-
-### Cloud-Native
-- Containerized components (Docker)
-- Kubernetes orchestration
-- Managed privacy budget service
-- Audit logging to persistent storage
-
-## Privacy Guarantees
-
-The system provides:
-- **Epsilon-differential privacy**: Controlled data leakage
-- **Delta parameter support**: Failure probability bound
-- **Composition safety**: Multiple query privacy guarantees
-- **Budget enforcement**: Strict epsilon/delta tracking
-
-## Scalability Considerations
-
-1. **Data Volume**: Distributed processing with PySpark
-2. **Query Throughput**: Caching and query optimization
-3. **Privacy Budget**: Privacy broker service for coordination
-4. **Audit Trail**: Time-series database for logging

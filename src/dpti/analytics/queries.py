@@ -1,7 +1,10 @@
 """Differentially private queries."""
 
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
+
 import numpy as np
+
+from ..privacy.calibration import _validate_privacy
 from .aggregations import DPAggregations
 
 
@@ -10,25 +13,22 @@ class DPQuery:
 
     def __init__(self, epsilon: float, delta: Optional[float] = None):
         """Initialize query with privacy parameters.
-        
+
         Args:
             epsilon: Privacy parameter.
             delta: Failure probability (optional).
         """
-        if epsilon <= 0:
-            raise ValueError(f"epsilon must be positive, got {epsilon}")
-        if delta is not None and (delta <= 0 or delta >= 1):
-            raise ValueError(f"delta must be in (0, 1), got {delta}")
-        
+        _validate_privacy(epsilon, delta)
+
         self.epsilon = epsilon
         self.delta = delta
 
     def execute(self, data: Any) -> Any:
         """Execute the query on data.
-        
+
         Args:
             data: Input data.
-        
+
         Returns:
             Query result.
         """
@@ -40,10 +40,10 @@ class CountQuery(DPQuery):
 
     def execute(self, data: List[Any]) -> float:
         """Execute count query.
-        
+
         Args:
             data: List of items to count.
-        
+
         Returns:
             Noisy count.
         """
@@ -54,11 +54,9 @@ class CountQuery(DPQuery):
 class SumQuery(DPQuery):
     """Differentially private sum query."""
 
-    def __init__(
-        self, epsilon: float, delta: Optional[float] = None, max_value: float = 1.0
-    ):
+    def __init__(self, epsilon: float, delta: Optional[float] = None, max_value: float = 1.0):
         """Initialize sum query.
-        
+
         Args:
             epsilon: Privacy parameter.
             delta: Failure probability (optional).
@@ -69,10 +67,10 @@ class SumQuery(DPQuery):
 
     def execute(self, data: List[float]) -> float:
         """Execute sum query.
-        
+
         Args:
             data: List of numerical values.
-        
+
         Returns:
             Noisy sum.
         """
@@ -82,11 +80,9 @@ class SumQuery(DPQuery):
 class MeanQuery(DPQuery):
     """Differentially private mean query."""
 
-    def __init__(
-        self, epsilon: float, delta: Optional[float] = None, max_value: float = 1.0
-    ):
+    def __init__(self, epsilon: float, delta: Optional[float] = None, max_value: float = 1.0):
         """Initialize mean query.
-        
+
         Args:
             epsilon: Privacy parameter.
             delta: Failure probability (optional).
@@ -97,10 +93,10 @@ class MeanQuery(DPQuery):
 
     def execute(self, data: List[float]) -> float:
         """Execute mean query.
-        
+
         Args:
             data: List of numerical values.
-        
+
         Returns:
             Noisy mean.
         """
@@ -115,10 +111,10 @@ class HistogramQuery(DPQuery):
         epsilon: float,
         delta: Optional[float] = None,
         bins: int = 10,
-        range_tuple: Optional[tuple] = None,
+        range_tuple: Optional[tuple[float, float]] = None,
     ):
         """Initialize histogram query.
-        
+
         Args:
             epsilon: Privacy parameter.
             delta: Failure probability (optional).
@@ -131,20 +127,21 @@ class HistogramQuery(DPQuery):
 
     def execute(self, data: List[float]) -> Dict[str, Any]:
         """Execute histogram query.
-        
+
         Args:
             data: List of values to bin.
-        
+
         Returns:
             Dictionary with bin_centers and noisy_counts.
         """
-        if self.range_tuple:
-            bin_edges = np.linspace(self.range_tuple[0], self.range_tuple[1], self.bins + 1)
-        else:
-            bin_edges = self.bins
-        
+        if self.range_tuple is None:
+            raise ValueError("range_tuple is required and must be set from public information")
+        if self.bins <= 0:
+            raise ValueError("bins must be positive")
+        bin_edges = np.linspace(self.range_tuple[0], self.range_tuple[1], self.bins + 1)
+
         bin_centers, noisy_counts = DPAggregations.dp_histogram(
             data, bin_edges, self.epsilon, self.delta
         )
-        
+
         return {"bin_centers": bin_centers, "noisy_counts": noisy_counts}

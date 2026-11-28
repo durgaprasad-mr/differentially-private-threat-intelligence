@@ -1,41 +1,45 @@
-"""Threat Intelligence data loaders and sources."""
+"""Load local threat intelligence feeds."""
 
-from typing import List, Dict, Any
+import csv
+import json
+from collections.abc import Iterator
+from os import PathLike
+from pathlib import Path
+from typing import Any
+
 import pandas as pd
 
 
 class ThreatIntelligenceFeed:
-    """Loader for threat intelligence feeds."""
+    """Read a CSV or JSON feed with row values kept independent."""
 
-    def __init__(self, data_path: str):
-        """Initialize threat intelligence feed loader.
-        
-        Args:
-            data_path: Path to the threat intelligence data file.
-        """
+    def __init__(self, data_path: str | PathLike[str]) -> None:
         self.data_path = data_path
-        self.data: pd.DataFrame = pd.DataFrame()
-        self.indicators: List[Dict[str, Any]] = []
-        self._load_data()
-
-    def _load_data(self) -> None:
-        """Load data from file."""
-        try:
-            if self.data_path.endswith('.csv'):
-                self.data = pd.read_csv(self.data_path)
-            elif self.data_path.endswith('.json'):
-                self.data = pd.read_json(self.data_path)
+        path = Path(data_path)
+        suffix = path.suffix.lower()
+        if suffix not in {".csv", ".json"}:
+            raise ValueError("expected a .csv or .json file")
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            if suffix == ".csv":
+                reader = csv.DictReader(source)
+                self.indicators = list(reader)
+                self.data = pd.DataFrame.from_records(self.indicators, columns=reader.fieldnames)
             else:
-                raise ValueError(f"Unsupported file format: {self.data_path}")
-            
-            self.indicators = self.data.to_dict('records')
-        except FileNotFoundError:
-            raise FileNotFoundError(f"Data file not found: {self.data_path}")
+                payload = json.load(source)
+                if isinstance(payload, dict) and all(
+                    isinstance(column, (dict, list)) for column in payload.values()
+                ):
+                    # Preserve support for column-oriented JSON feeds.
+                    self.data = pd.DataFrame(payload, dtype=object)
+                    self.indicators = self.data.to_dict("records")
+                elif isinstance(payload, list) and all(isinstance(row, dict) for row in payload):
+                    self.indicators = payload
+                    self.data = pd.DataFrame(payload, dtype=object)
+                else:
+                    raise ValueError("expected a JSON array of record objects")
 
     def __len__(self) -> int:
-        """Get number of indicators."""
         return len(self.indicators)
 
-    def __iter__(self):
-        """Iterate over indicators."""
+    def __iter__(self) -> Iterator[dict[str, Any]]:
         return iter(self.indicators)

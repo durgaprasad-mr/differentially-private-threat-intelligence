@@ -1,133 +1,20 @@
-# Privacy Theory
+# Privacy model
 
-## Differential Privacy Fundamentals
+Two input datasets are adjacent if they differ by the addition or removal of one row. A mechanism provides (ε, δ)-differential privacy when, for every adjacent pair A and B and every set of possible outputs S, the probability of an output in S on A is at most exp(ε) times the corresponding probability on B plus δ.
 
-Differential privacy is a mathematical framework that guarantees privacy by ensuring that individual records cannot significantly influence query results.
+A row may contain information about several people or systems, and several rows may describe the same entity or organization. The guarantee is row-level. Protecting an entity across multiple rows requires a separate contribution bound and privacy analysis.
 
-## Definition
+## Mechanisms and public parameters
 
-A mechanism M provides (ε, δ)-differential privacy if for any two adjacent datasets D and D' (differing by one record):
+- **Laplace** is used when delta is omitted. With delta supplied, the library uses **Gaussian** noise calibrated through zero-concentrated differential privacy and checked against the requested (ε, δ) using OpenDP.
+- **Counts** change by at most one between adjacent inputs. For a **histogram**, each row contributes to at most one public bin. Both negative noisy counts and counts larger than the feed can arise. Histogram counts are floored at zero as post-processing.
+- **Sums** clip each contribution to the public interval and use OpenDP's sensitivity bound for floating-point summation. **Means** split both budget parameters across a noisy sum and a noisy count, so the true denominator stays private.
+- **Quantiles** use the full width of a public interval for sensitivity. **Selection** via `ExponentialMechanism.select` relies on a fixed public option set and an upper bound on the maximum change in each score.
 
-```
-Pr[M(D) = O] ≤ e^ε × Pr[M(D') = O] + δ
-```
+Choose epsilon, delta, bounds, and bin edges independently of the private data. Treat missing and non-finite numeric inputs as zero or define another public, row-by-row preprocessing rule. An empty valid input is eligible for the same measurements as a nonempty input.
 
-Where:
-- **ε (epsilon)**: Privacy loss parameter (lower = more privacy)
-  - ε ≈ 0.1: Strong privacy
-  - ε ≈ 1: Moderate privacy
-  - ε ≈ 10: Weak privacy
-- **δ (delta)**: Failure probability (typically 10^-6)
+## Composition and release boundaries
 
-## Core Mechanisms
+Sequential releases on overlapping rows add their epsilon and delta costs. The in-memory budget enforces this bound for a single `DPAnalytics` instance. Basic, parallel, and advanced composition utilities can also be used to calculate bounds. Parallel composition assumes a record can affect at most one independently assigned partition. The advanced helper uses the standard bound with an extra public delta and falls back to basic composition when it is tighter.
 
-### Laplace Mechanism
-
-For numerical queries, adds noise from Laplace distribution:
-
-```
-M(D) = f(D) + Laplace(0, Δf/ε)
-```
-
-Where Δf is the sensitivity (max change from removing one record).
-
-**Pros**: Simple, fast, pure differential privacy
-**Cons**: Works best for low-dimensional queries
-
-### Gaussian Mechanism
-
-For (ε, δ)-differential privacy:
-
-```
-M(D) = f(D) + N(0, σ²)
-σ = Δf × ��(2 ln(1.25/δ)) / ε
-```
-
-**Pros**: Better composition properties, smaller noise for same privacy
-**Cons**: Requires δ > 0
-
-### Exponential Mechanism
-
-For selecting from discrete options based on scores:
-
-```
-Pr[M(D) = o] ∝ exp(ε × score(o) / (2 × Δscore))
-```
-
-**Pros**: Utility-optimal for discrete problems
-**Cons**: More complex, requires score normalization
-
-## Composition
-
-When running multiple queries, privacy budgets compose:
-
-### Basic Composition
-Running k queries with parameters (ε, δ):
-- Total: (k×ε, k×δ)
-- Loose bounds, rarely tight
-
-### Advanced Composition (Dwork et al.)
-Provides better bounds:
-- Total: (k×ε²/ln(1/δ'), δ + k×δ')
-- Much tighter for large k
-- Requires additional δ'
-
-### Parallel Composition
-Queries on disjoint data subsets:
-- Total: (ε, δ)
-- Same privacy as single query!
-- Not practical in many scenarios
-
-## Key Concepts
-
-### Sensitivity (Δf)
-
-Maximum change in query output when one record is added/removed.
-
-**Examples**:
-- Count: Δf = 1 (changing one record changes count by ≤1)
-- Sum of bounded values [0, V]: Δf = V
-- Mean of [0, V] with n records: Δf = V/n
-
-### Privacy Budget
-
-Total privacy loss across all queries. Organization must:
-1. Set total budget (ε, δ)
-2. Allocate to queries
-3. Track spending
-4. Refuse queries when budget exhausted
-
-### Utility-Privacy Tradeoff
-
-- Lower ε = More privacy but more noise, less useful
-- Higher ε = Less privacy but less noise, more useful
-- Must balance requirements
-
-## Privacy-Preserving Threat Intelligence
-
-### Application to TI
-
-1. **Data Sharing**: Organizations share threat data while protecting individual indicators
-2. **Collaborative Analysis**: Multiple orgs analyze together without revealing specifics
-3. **Statistics**: Compute aggregate threat statistics ("how many malware?")
-4. **Detection**: Build models without access to raw sensitive data
-
-### Specific Guarantees
-
-- **Indicator Privacy**: Removing one malware sample shouldn't change results much
-- **Organization Privacy**: One organization's data shouldn't significantly influence outputs
-- **Temporal Privacy**: Time-series TI analysis maintains privacy across time
-
-### Common Pitfalls
-
-1. **Budget Exhaustion**: Using all privacy budget without planning
-2. **Poor Sensitivity**: Underestimating max change leads to weak privacy
-3. **Temporal Leakage**: Repeated queries on similar data over time
-4. **Composition Neglect**: Forgetting that queries compose
-
-## References
-
-- Dwork, C. (2006). "Differential Privacy" - Foundational paper
-- McSherry, F. (2009). "Privacy Integrated Queries" - Practical system design
-- Vadhan, S. (2017). "The Complexity of Differential Privacy" - Comprehensive survey
-- [OpenDP Project](https://opendp.org/) - Open source resources
+Keep raw data, parser failures, timing, and other diagnostics inside the trusted environment. Share the aggregate output and its public configuration. Track all outputs for a dataset across processes, CLI runs, and copies. The local budget does not persist across runs, impose access controls, or protect the raw feed.

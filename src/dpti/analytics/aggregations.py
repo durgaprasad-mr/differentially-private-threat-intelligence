@@ -1,172 +1,99 @@
-"""Aggregation functions with differential privacy."""
+"""Bounded aggregate releases for one-row add/remove adjacency."""
+
+import math
+from operator import index
 
 import numpy as np
-from typing import List, Tuple, Optional
-from .mechanisms import LaplaceNoise, GaussianNoise
-from .calibration import SensitivityCalculator, NoiseCalibratorGaussian, NoiseCalibrationLaplace
+import opendp.prelude as dp
+from numpy.typing import NDArray
+
+from ..privacy.calibration import _validate_bound, _validate_privacy
+from ..privacy.mechanisms import _release, _round_privacy_down
 
 
 class DPAggregations:
-    """Differentially private aggregation functions."""
+    """Single-release aggregate functions. Account for repeated calls separately."""
 
     @staticmethod
     def dp_sum(
-        values: List[float],
-        max_value: float,
-        epsilon: float,
-        delta: Optional[float] = None,
+        values: list[float], max_value: float, epsilon: float, delta: float | None = None
     ) -> float:
-        """Compute differentially private sum.
-        
-        Args:
-            values: List of values to sum.
-            max_value: Maximum absolute value any record can have (for sensitivity).
-            epsilon: Privacy parameter.
-            delta: Failure probability (optional, uses Gaussian if provided).
-        
-        Returns:
-            Noisy sum value.
-        """
-        true_sum = sum(values)
-        sensitivity = SensitivityCalculator.sum_sensitivity(max_value)
-        
-        if delta is not None:
-            sigma = NoiseCalibratorGaussian.calibrate(sensitivity, epsilon, delta)
-            noise = np.random.normal(0, sigma)
-        else:
-            scale = NoiseCalibrationLaplace.calibrate(sensitivity, epsilon)
-            noise = np.random.laplace(0, scale)
-        
-        return true_sum + noise
+        """Release a sum after clipping each value to the public interval ±max_value."""
+        _validate_privacy(epsilon, delta)
+        _validate_bound(max_value, "max_value")
+        if max_value == 0:
+            return 0.0
+        # OpenDP's stability map accounts for floating-point summation error.
+        metric = dp.symmetric_distance()
+        raw_domain = dp.vector_domain(dp.atom_domain(T=float, nan=False))
+        clamp = dp.t.make_clamp(raw_domain, metric, bounds=(-float(max_value), float(max_value)))
+        bounded_sum = dp.t.make_sum(clamp.output_domain, metric)
+        prepared = clamp(_finite_values(values))
+        return _release(bounded_sum(prepared), bounded_sum.map(1), epsilon, delta)
 
     @staticmethod
     def dp_mean(
-        values: List[float],
-        max_value: float,
-        epsilon: float,
-        delta: Optional[float] = None,
+        values: list[float], max_value: float, epsilon: float, delta: float | None = None
     ) -> float:
-        """Compute differentially private mean.
-        
-        Args:
-            values: List of values to average.
-            max_value: Maximum absolute value any record can have.
-            epsilon: Privacy parameter.
-            delta: Failure probability (optional).
-        
-        Returns:
-            Noisy mean value.
-        """
-        n = len(values)
-        if n == 0:
-            raise ValueError("values list cannot be empty")
-        
-        true_sum = sum(values)
-        sensitivity = SensitivityCalculator.mean_sensitivity(max_value, n)
-        
-        if delta is not None:
-            sigma = NoiseCalibratorGaussian.calibrate(sensitivity, epsilon, delta)
-            noise = np.random.normal(0, sigma)
-        else:
-            scale = NoiseCalibrationLaplace.calibrate(sensitivity, epsilon)
-            noise = np.random.laplace(0, scale)
-        
-        return (true_sum + noise) / n
+        """Release a mean using separate noisy sum and count measurements."""
+        _validate_privacy(epsilon, delta)
+        _validate_bound(max_value, "max_value")
+        if max_value == 0:
+            return 0.0
+        part_epsilon = _round_privacy_down(epsilon) / 2
+        part_delta = None if delta is None else _round_privacy_down(delta) / 2
+        noisy_sum = DPAggregations.dp_sum(values, max_value, part_epsilon, part_delta)
+        noisy_count = DPAggregations.dp_count(len(values), part_epsilon, part_delta)
+        return float(np.clip(noisy_sum / max(1.0, noisy_count), -max_value, max_value))
 
     @staticmethod
-    def dp_count(
-        count: int,
-        epsilon: float,
-        delta: Optional[float] = None,
-    ) -> float:
-        """Compute differentially private count.
-        
-        Args:
-            count: True count value.
-            epsilon: Privacy parameter.
-            delta: Failure probability (optional).
-        
-        Returns:
-            Noisy count.
-        """
-        sensitivity = SensitivityCalculator.count_sensitivity()
-        
-        if delta is not None:
-            sigma = NoiseCalibratorGaussian.calibrate(sensitivity, epsilon, delta)
-            noise = np.random.normal(0, sigma)
-        else:
-            scale = NoiseCalibrationLaplace.calibrate(sensitivity, epsilon)
-            noise = np.random.laplace(0, scale)
-        
-        return count + noise
+    def dp_count(count: int, epsilon: float, delta: float | None = None) -> float:
+        """Release a count with sensitivity one."""
+        count = index(count)
+        if not 0 <= count <= 2**53:
+            raise ValueError("count must be between 0 and 2**53")
+        return _release(float(count), 1.0, epsilon, delta)
 
     @staticmethod
     def dp_histogram(
-        values: List[float],
-        bins: np.ndarray,
-        epsilon: float,
-        delta: Optional[float] = None,
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        """Compute differentially private histogram.
-        
-        Args:
-            values: List of values to bin.
-            bins: Bin edges for histogram.
-            epsilon: Privacy parameter.
-            delta: Failure probability (optional).
-        
-        Returns:
-            Tuple of (bin_centers, noisy_counts).
-        """
-        # Compute true histogram
-        true_counts, bin_edges = np.histogram(values, bins=bins)
-        bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
-        
-        # Add noise to each bin count
-        sensitivity = SensitivityCalculator.histogram_sensitivity(len(true_counts))
-        
-        if delta is not None:
-            sigma = NoiseCalibratorGaussian.calibrate(sensitivity, epsilon, delta)
-            noise = np.random.normal(0, sigma, size=len(true_counts))
-        else:
-            scale = NoiseCalibrationLaplace.calibrate(sensitivity, epsilon)
-            noise = np.random.laplace(0, scale, size=len(true_counts))
-        
-        noisy_counts = np.maximum(0, true_counts + noise)  # Clip to non-negative
-        return bin_centers, noisy_counts
+        values: list[float], bins: NDArray, epsilon: float, delta: float | None = None
+    ) -> tuple[NDArray, NDArray]:
+        """Release a histogram over strictly increasing public bin edges."""
+        edges = np.asarray(bins, dtype=float)
+        if (
+            edges.ndim != 1
+            or len(edges) < 2
+            or not np.isfinite(edges).all()
+            or not (edges[1:] > edges[:-1]).all()
+        ):
+            raise ValueError("bins must be a sequence of finite, increasing public edges")
+        true_counts, _ = np.histogram(_finite_values(values), bins=edges)
+        centers = edges[:-1] / 2 + edges[1:] / 2
+        noisy_counts = _release(true_counts.astype(float).tolist(), 1.0, epsilon, delta)
+        return centers, np.maximum(0, noisy_counts)
 
     @staticmethod
     def dp_quantile(
-        values: List[float],
+        values: list[float],
         q: float,
         epsilon: float,
-        delta: Optional[float] = None,
+        delta: float | None = None,
+        *,
+        max_value: float,
     ) -> float:
-        """Compute approximate differentially private quantile.
-        
-        Args:
-            values: List of values.
-            q: Quantile to compute (0-1).
-            epsilon: Privacy parameter.
-            delta: Failure probability (optional).
-        
-        Returns:
-            Noisy quantile value.
-        """
+        """Release a bounded quantile using the full public range as sensitivity."""
         if not 0 <= q <= 1:
-            raise ValueError(f"q must be in [0, 1], got {q}")
-        
-        true_quantile = np.quantile(values, q)
-        
-        # Approximate sensitivity (this is a rough estimate)
-        value_range = max(values) - min(values)
-        sensitivity = value_range / np.sqrt(len(values))
-        
-        if delta is not None:
-            sigma = NoiseCalibratorGaussian.calibrate(sensitivity, epsilon, delta)
-            noise = np.random.normal(0, sigma)
-        else:
-            scale = NoiseCalibrationLaplace.calibrate(sensitivity, epsilon)
-            noise = np.random.laplace(0, scale)
-        
-        return true_quantile + noise
+            raise ValueError("q must be in [0, 1]")
+        _validate_bound(max_value, "max_value")
+        _validate_bound(2 * max_value, "quantile range")
+        clipped = np.clip(_finite_values(values), -max_value, max_value)
+        quantile = float(np.quantile(clipped, q)) if clipped.size else 0.0
+        bounded = min(max(quantile, -max_value), max_value)
+        return float(
+            np.clip(_release(bounded, 2 * max_value, epsilon, delta), -max_value, max_value)
+        )
+
+
+def _finite_values(values: list[float]) -> list[float]:
+    # Treat missing and non-finite measurements as zero, preserving one row per value.
+    return [float(value) if math.isfinite(value) else 0.0 for value in values]

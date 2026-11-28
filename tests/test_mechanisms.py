@@ -1,8 +1,8 @@
 """Tests for differential privacy mechanisms."""
 
 import pytest
-import numpy as np
-from src.dpti.privacy.mechanisms import LaplaceNoise, GaussianNoise, ExponentialMechanism
+
+from dpti.privacy.mechanisms import ExponentialMechanism, GaussianNoise, LaplaceNoise
 
 
 class TestLaplaceNoise:
@@ -13,7 +13,7 @@ class TestLaplaceNoise:
         value = 100.0
         sensitivity = 1.0
         epsilon = 1.0
-        
+
         result = LaplaceNoise.add_noise(value, sensitivity, epsilon)
         assert isinstance(result, float)
 
@@ -21,7 +21,7 @@ class TestLaplaceNoise:
         """Test that invalid epsilon raises error."""
         with pytest.raises(ValueError):
             LaplaceNoise.add_noise(100.0, 1.0, -1.0)
-        
+
         with pytest.raises(ValueError):
             LaplaceNoise.add_noise(100.0, 1.0, 0.0)
 
@@ -40,7 +40,7 @@ class TestGaussianNoise:
         sensitivity = 1.0
         epsilon = 1.0
         delta = 1e-6
-        
+
         result = GaussianNoise.add_noise(value, sensitivity, epsilon, delta)
         assert isinstance(result, float)
 
@@ -48,7 +48,7 @@ class TestGaussianNoise:
         """Test that invalid delta raises error."""
         with pytest.raises(ValueError):
             GaussianNoise.add_noise(100.0, 1.0, 1.0, 0.0)
-        
+
         with pytest.raises(ValueError):
             GaussianNoise.add_noise(100.0, 1.0, 1.0, 1.5)
 
@@ -62,7 +62,7 @@ class TestExponentialMechanism:
         scores = [10.0, 20.0, 30.0]
         sensitivity = 1.0
         epsilon = 1.0
-        
+
         result = ExponentialMechanism.select(options, scores, sensitivity, epsilon)
         assert result in options
 
@@ -72,10 +72,9 @@ class TestExponentialMechanism:
         scores = [1.0, 100.0]  # Option 1 much better
         sensitivity = 1.0
         epsilon = 10.0  # High epsilon = less noise
-        
+
         # Run multiple times and check option 1 is selected more often
         results = [
-            ExponentialMechanism.select(options, scores, sensitivity, epsilon)
-            for _ in range(100)
+            ExponentialMechanism.select(options, scores, sensitivity, epsilon) for _ in range(100)
         ]
         assert results.count(1) > results.count(0)

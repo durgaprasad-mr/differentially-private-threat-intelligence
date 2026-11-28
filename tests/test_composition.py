@@ -1,10 +1,13 @@
 """Tests for privacy budget and composition."""
 
+import math
+
 import pytest
-from src.dpti.privacy.composition import (
+
+from dpti.privacy.composition import (
+    CompositionType,
     PrivacyBudget,
     PrivacyComposition,
-    CompositionType,
 )
 
 
@@ -69,18 +72,21 @@ class TestPrivacyComposition:
 
     def test_parallel_composition(self):
         """Test parallel composition."""
-        result = PrivacyComposition.parallel_composition(
-            epsilon=0.1, delta=1e-6, k=5
-        )
+        result = PrivacyComposition.parallel_composition(epsilon=0.1, delta=1e-6, k=5)
         assert result.total_epsilon == pytest.approx(0.1)
         assert result.total_delta == pytest.approx(1e-6)
         assert result.composition_type == CompositionType.PARALLEL
 
     def test_advanced_composition(self):
-        """Test advanced composition."""
-        result = PrivacyComposition.advanced_composition(
-            epsilon=0.1, delta=1e-6, k=5, delta_prime=1e-6
-        )
-        # Advanced composition gives tighter bounds than basic
-        assert result.total_epsilon < 0.5  # Better than basic
+        epsilon, delta, k, extra_delta = 0.1, 1e-6, 10_000, 1e-6
+        result = PrivacyComposition.advanced_composition(epsilon, delta, k, extra_delta)
+        expected = math.sqrt(2 * k * math.log(1 / extra_delta)) * epsilon
+        expected += k * epsilon * math.expm1(epsilon)
+        assert result.total_epsilon == pytest.approx(expected)
+        assert result.total_delta == pytest.approx(k * delta + extra_delta)
         assert result.composition_type == CompositionType.ADVANCED
+
+    def test_advanced_falls_back_to_basic(self):
+        result = PrivacyComposition.advanced_composition(epsilon=0.1, delta=1e-6, k=5)
+        assert result.total_epsilon == pytest.approx(0.5)
+        assert result.total_delta == pytest.approx(5e-6)

@@ -1,177 +1,28 @@
-# Contributing to Differentially Private Threat Intelligence Analytics
+# Contributing
 
-Thank you for your interest in contributing! This document provides guidelines and instructions for contributing to this project.
+Check [good first issues](https://github.com/durgaprasad-mr/differentially-private-threat-intelligence/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) for scoped tasks. Comment on an issue if you plan to take it on. For a new idea, open an issue describing the use case and the change you propose. Use synthetic examples in issues, tests, and pull requests.
 
-## Code of Conduct
+## Local setup
 
-This project adheres to the Contributor Covenant Code of Conduct. By participating, you are expected to uphold this code.
-
-## How to Contribute
-
-### Reporting Bugs
-
-Before creating a bug report, please check the issue list to avoid duplicates. When reporting a bug, include:
-
-- **Clear description** of the issue
-- **Steps to reproduce** the behavior
-- **Expected behavior** and actual behavior
-- **Screenshots or logs** if applicable
-- **Environment details** (OS, Python version, etc.)
-
-### Suggesting Enhancements
-
-Enhancement suggestions are tracked as GitHub issues. When suggesting an enhancement:
-
-- Use a clear, descriptive title
-- Provide a detailed description of the suggested enhancement
-- Include examples of how it would be used
-- Explain why this enhancement would be useful
-
-### Pull Requests
-
-1. **Fork the repository** and create a feature branch
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-
-2. **Make your changes** and commit with clear messages
-   ```bash
-   git commit -m "Add clear description of changes"
-   ```
-
-3. **Write tests** for new functionality
-   ```bash
-   pytest tests/test_your_feature.py
-   ```
-
-4. **Run code quality checks**
-   ```bash
-   black src/
-   isort src/
-   flake8 src/
-   mypy src/
-   ```
-
-5. **Update documentation** if applicable
-
-6. **Push to your fork** and submit a Pull Request
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-
-## Development Setup
+From the repository root, use Python 3.10 or newer.
 
 ```bash
-# Clone your fork
-git clone https://github.com/your-username/differentially-private-threat-intelligence.git
-cd differentially-private-threat-intelligence
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install development dependencies
-pip install -e ".[dev]"
-
-# Setup pre-commit hooks
-pre-commit install
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+python -m pytest --cov=dpti
+python -m black --check src tests examples
+python -m isort --check-only src tests examples
+python -m flake8 src tests examples --max-line-length=100 --extend-ignore=E203
 ```
 
-## Coding Standards
+You can run `pre-commit install` to check changes before each commit.
 
-- **Language**: Python 3.8+
-- **Style**: PEP 8 (enforced by Black and Flake8)
-- **Type hints**: Required for all public functions
-- **Docstrings**: Google-style docstrings for all modules, classes, and functions
-- **Tests**: Aim for >80% code coverage
+## Pull requests
 
-### Example Function:
+1. Fork the repository and create a branch for one change.
+2. Include a focused regression test for a bug fix or examples for a new API.
+3. For privacy changes, state the adjacency model, public parameters, sensitivity bound, and composition cost.
+4. Run the local checks and open a pull request linking the relevant issue.
 
-```python
-def add_laplace_noise(value: float, sensitivity: float, epsilon: float) -> float:
-    """Add Laplace noise to a value for differential privacy.
-    
-    Args:
-        value: The original value to add noise to.
-        sensitivity: The sensitivity of the query (max absolute change from one record).
-        epsilon: Privacy parameter controlling noise magnitude (lower = more privacy).
-    
-    Returns:
-        The value with Laplace noise added.
-    
-    Raises:
-        ValueError: If epsilon <= 0 or sensitivity < 0.
-    """
-    if epsilon <= 0:
-        raise ValueError(f"epsilon must be positive, got {epsilon}")
-    if sensitivity < 0:
-        raise ValueError(f"sensitivity must be non-negative, got {sensitivity}")
-    
-    scale = sensitivity / epsilon
-    noise = np.random.laplace(0, scale)
-    return value + noise
-```
-
-## Testing
-
-```bash
-# Run all tests
-pytest
-
-# Run with coverage report
-pytest --cov=src/dpti --cov-report=html tests/
-
-# Run specific test file
-pytest tests/test_mechanisms.py -v
-
-# Run tests matching a pattern
-pytest -k "test_laplace" -v
-```
-
-## Documentation
-
-- Use clear, technical language
-- Include examples for complex concepts
-- Update README.md for major changes
-- Use docstrings for code documentation
-
-### Building Documentation Locally:
-
-```bash
-cd docs
-make html
-open _build/html/index.html
-```
-
-## Commit Messages
-
-Follow these guidelines for commit messages:
-
-- Use the present tense ("Add feature" not "Added feature")
-- Use the imperative mood ("Move cursor to..." not "Moves cursor to...")
-- Limit the first line to 72 characters or less
-- Reference issues and pull requests liberally after the first line
-- Example:
-  ```
-  Add Laplace mechanism implementation
-  
-  Implement the Laplace mechanism for adding noise to numerical queries.
-  Includes noise calibration based on sensitivity and epsilon.
-  
-  Fixes #42
-  ```
-
-## Review Process
-
-1. **Code Review**: Your PR will be reviewed by maintainers
-2. **Feedback**: Address any requested changes
-3. **Approval**: Once approved, your PR will be merged
-4. **Release**: Your contribution may be included in the next release
-
-## Questions?
-
-Feel free to open an issue with your question or reach out to the maintainers.
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the project's MIT License.
+Contributions are made under the repository's [MIT License](LICENSE).

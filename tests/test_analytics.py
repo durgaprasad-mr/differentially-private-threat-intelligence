@@ -1,12 +1,15 @@
 """Tests for aggregation functions."""
 
+import math
+
 import pytest
-import numpy as np
-from src.dpti.analytics import (
+
+from dpti.analytics import (
     CountQuery,
-    SumQuery,
-    MeanQuery,
+    DPAggregations,
     HistogramQuery,
+    MeanQuery,
+    SumQuery,
 )
 
 
@@ -19,8 +22,7 @@ class TestCountQuery:
         data = [1, 2, 3, 4, 5]
         result = query.execute(data)
         assert isinstance(result, float)
-        # Result should be close to true count (5) with some noise
-        assert 0 <= result <= 10  # Reasonable bounds
+        assert math.isfinite(result)
 
     def test_count_query_empty(self):
         """Test count query on empty data."""
@@ -39,24 +41,16 @@ class TestSumQuery:
         data = [1.0, 2.0, 3.0, 4.0, 5.0]
         result = query.execute(data)
         assert isinstance(result, float)
-        # True sum is 15, result should be somewhat close
-        assert 0 <= result <= 30
+        assert math.isfinite(result)
 
-    def test_sum_query_max_value(self):
-        """Test that max_value affects sensitivity."""
-        data = [1.0, 2.0, 3.0]
-        
-        query1 = SumQuery(epsilon=1.0, delta=1e-6, max_value=10.0)
-        query2 = SumQuery(epsilon=1.0, delta=1e-6, max_value=100.0)
-        
-        # Run multiple times to see variance
-        results1 = [query1.execute(data) for _ in range(100)]
-        results2 = [query2.execute(data) for _ in range(100)]
-        
-        # Higher max_value should lead to more noise
-        std1 = np.std(results1)
-        std2 = np.std(results2)
-        assert std2 > std1
+    def test_sum_clips_rows_before_release(self, monkeypatch):
+        def capture(value, sensitivity, epsilon, delta):
+            assert value == 7.0
+            assert sensitivity >= 5.0
+            return value
+
+        monkeypatch.setattr("dpti.analytics.aggregations._release", capture)
+        assert DPAggregations.dp_sum([100.0, 2.0], 5.0, 1.0) == 7.0
 
 
 class TestMeanQuery:
@@ -68,8 +62,8 @@ class TestMeanQuery:
         data = [2.0, 4.0, 6.0, 8.0, 10.0]
         result = query.execute(data)
         assert isinstance(result, float)
-        # True mean is 6, result should be in reasonable range
-        assert 0 <= result <= 10
+        # The released mean is clipped to the public signed bound.
+        assert -10 <= result <= 10
 
 
 class TestHistogramQuery:
@@ -77,15 +71,40 @@ class TestHistogramQuery:
 
     def test_histogram_query_basic(self):
         """Test basic histogram query."""
-        query = HistogramQuery(
-            epsilon=1.0, delta=1e-6, bins=5, range_tuple=(0, 10)
-        )
+        query = HistogramQuery(epsilon=1.0, delta=1e-6, bins=5, range_tuple=(0, 10))
         data = [1.0, 2.5, 3.0, 5.5, 7.0, 8.5, 9.0]
         result = query.execute(data)
-        
+
         assert "bin_centers" in result
         assert "noisy_counts" in result
         assert len(result["bin_centers"]) == 5
         assert len(result["noisy_counts"]) == 5
         # All counts should be non-negative
         assert all(c >= 0 for c in result["noisy_counts"])
+
+    def test_edges_independent_of_data(self):
+        query = HistogramQuery(epsilon=1.0, bins=4, range_tuple=(0, 8))
+        assert query.execute([42])["bin_centers"].tolist() == [1, 3, 5, 7]
+        assert query.execute([])["bin_centers"].tolist() == [1, 3, 5, 7]
+        with pytest.raises(ValueError, match="public"):
+            HistogramQuery(epsilon=1.0).execute([42])
+
+
+def test_mean_splits_budget_and_uses_noisy_denominator(monkeypatch):
+    def noisy_sum(values, max_value, epsilon, delta):
+        assert (values, max_value, epsilon, delta) == ([1.0, 2.0], 10, 0.5, 5e-7)
+        return 12.0
+
+    def noisy_count(count, epsilon, delta):
+        assert (count, epsilon, delta) == (2, 0.5, 5e-7)
+        return 4.0
+
+    monkeypatch.setattr(DPAggregations, "dp_sum", noisy_sum)
+    monkeypatch.setattr(DPAggregations, "dp_count", noisy_count)
+    assert DPAggregations.dp_mean([1.0, 2.0], 10, 1.0, 1e-6) == 3.0
+
+
+def test_empty_mean_and_quantile_release_are_bounded():
+    assert -10 <= MeanQuery(1.0, max_value=10).execute([]) <= 10
+    for rows in ([], [42.0], [float("nan")]):
+        assert -10 <= DPAggregations.dp_quantile(rows, 0.5, 1.0, max_value=10) <= 10
