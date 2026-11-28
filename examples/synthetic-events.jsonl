@@ -1,0 +1,8 @@
+{"timestamp":0,"category":"phishing","severity":3.5}
+{"timestamp":13,"category":"malware","severity":8.2}
+{"timestamp":59,"category":"phishing","severity":4.7}
+{"timestamp":60,"category":"credential-abuse","severity":6.5}
+{"timestamp":83,"category":"malware","severity":9.1}
+{"timestamp":120,"category":"phishing","severity":2.2}
+{"timestamp":135,"category":"credential-abuse","severity":5.5}
+{"timestamp":175,"category":"malware","severity":7.3}

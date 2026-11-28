@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 
 from ..privacy.calibration import _validate_bound, _validate_privacy
 from ..privacy.mechanisms import _release, _round_privacy_down
+from .bins import public_edges
 
 
 class DPAggregations:
@@ -59,14 +60,7 @@ class DPAggregations:
         values: list[float], bins: NDArray, epsilon: float, delta: float | None = None
     ) -> tuple[NDArray, NDArray]:
         """Release a histogram over strictly increasing public bin edges."""
-        edges = np.asarray(bins, dtype=float)
-        if (
-            edges.ndim != 1
-            or len(edges) < 2
-            or not np.isfinite(edges).all()
-            or not (edges[1:] > edges[:-1]).all()
-        ):
-            raise ValueError("bins must be a sequence of finite, increasing public edges")
+        edges = public_edges(bins)
         true_counts, _ = np.histogram(_finite_values(values), bins=edges)
         centers = edges[:-1] / 2 + edges[1:] / 2
         noisy_counts = _release(true_counts.astype(float).tolist(), 1.0, epsilon, delta)

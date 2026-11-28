@@ -1,1 +1,1 @@
--e .[dev]
+-e .[dev,scale,service,research]

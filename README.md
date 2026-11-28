@@ -1,6 +1,10 @@
 # Differentially Private Threat Intelligence
 
-Analyze local CSV and JSON threat feeds and release noisy aggregate statistics. The Python package and `dpti` command support row counts, bounded sums, bounded means, and histograms with public bin edges. The Python API also exposes a bounded quantile and privacy composition utilities.
+Analyze threat feeds and share aggregate results with row-level differential privacy. DPTI combines a Python API and CLI, trusted distributed processing, an audited REST service, and reproducible experiments for private classification, anomaly scoring, and aggregate forecasting.
+
+![Architecture overview showing feed ingestion, OpenDP measurement and budget accounting, and audited releases](docs/assets/architecture.png)
+
+[Quick start](#quick-start) · [Research results](#research-results) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Contribute](#contribute)
 
 ## Quick start
 
@@ -12,34 +16,53 @@ cd differentially-private-threat-intelligence
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install .
-
 dpti examples/synthetic-threats.csv --epsilon 1 count
 dpti examples/synthetic-threats.csv --epsilon 1 histogram --range 0 10 --bins 5
 ```
 
-On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Each command prints the query name, noisy result, and privacy parameters as JSON. The histogram, sum, and mean commands read the `severity` column by default. Use `--column` to choose a different field. Sum and mean require a public `--max-value` and clip values to its positive and negative bounds. Histograms require public endpoints and omit values outside that interval. Missing or invalid numeric values are treated as zero.
+On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Each command prints the query, noisy result, and privacy parameters as JSON. Sum and mean use a public `--max-value`. Histograms use public bin edges. The default numeric field is `severity`.
 
-## Run several queries under one budget
+| Workflow | Run it |
+| --- | --- |
+| Batch analytics | `dpti` for counts, bounded sums and means, and histograms. Use the Python API for quantiles and a shared in-memory budget. |
+| Event streams | `dpti-stream` for fixed-window JSONL releases. Use `LiveWindows` to ingest events and release windows on a public schedule. |
+| Distributed processing | Use local processes with `--workers` or install `.[scale]` and connect to a trusted Dask scheduler. |
+| Audited API | Install `.[service]` and run `dpti-serve` with dataset-scoped roles and a persistent privacy ledger. |
+| Research | Install `.[research]` and run the synthetic study or use the private classifier, anomaly scoring, and count forecasting APIs. |
 
-```python
-from dpti import DPAnalytics, ThreatIntelligenceFeed
-from dpti.analytics import CountQuery, MeanQuery
+Try the distributed reducer locally with the bundled event feed.
 
-feed = ThreatIntelligenceFeed("examples/synthetic-threats.csv")
-severities = [float(row["severity"]) for row in feed]
-
-analytics = DPAnalytics(epsilon=1.0)
-print(analytics.execute(CountQuery(epsilon=0.4), feed.indicators))
-print(analytics.execute(MeanQuery(epsilon=0.6, max_value=10), severities))
-print(analytics.budget_remaining())
+```bash
+dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 \
+  --edges 0 5 10 --epsilon 1 --workers 2
 ```
 
-The privacy unit is one added or removed row. Set bounds, bin edges, and query costs from public information, and keep raw data and diagnostics in a trusted environment. A budget lives in one Python instance. Repeated CLI runs and process restarts each start a new budget, so track their combined cost before sharing results. The project is designed for local, trusted batch analysis. See the [privacy model](docs/privacy-theory.md) and [architecture](docs/architecture.md).
+## Research results
+
+![Synthetic study chart showing mean absolute severity error at four epsilon values for three dataset sizes](docs/assets/privacy-utility.png)
+
+The chart uses 32 synthetic trials per setting. The study also records histogram and count error, model accuracy, anomaly false positives and recall, and one-step forecast error. It includes timings for serial and two-worker execution on the same feed. [Study setup and results](docs/research.md)
+
+## Roadmap
+
+| Phase | Completed in this research implementation |
+| --- | --- |
+| 1. Core differential privacy | Laplace, Gaussian, and private selection mechanisms, budget enforcement, and composition tracking |
+| 2. Analytics engine | Counts, bounded sums and means, histograms, and bounded quantiles |
+| 3. Scalability | Bounded-memory streaming, public live window cutoffs, local and Dask workers, and vectorized aggregation with throughput measurements |
+| 4. Service and governance | REST API, role- and dataset-scoped access, persistent privacy accounting, and audit reports for governance review |
+| 5. Machine learning and advanced analytics | Private category classification, severity anomaly scoring, and next-window forecasts from released counts |
+
+## Documentation
+
+- [Architecture and Python API](docs/architecture.md)
+- [Privacy model and composition](docs/privacy-theory.md)
+- [Streaming and distributed processing](docs/streaming.md)
+- [REST service and audit ledger](docs/service.md)
+- [Synthetic research and reproducibility](docs/research.md)
+
+The privacy unit is one added or removed row. Choose public bounds, bins, labels, windows, and costs before seeing private data. Keep raw feeds and diagnostics inside the trusted environment. Each direct CLI run starts a fresh budget. Use the service ledger for persistent accounting, and compose separately released outputs on overlapping rows.
 
 ## Contribute
 
-See the [contribution guide](CONTRIBUTING.md) for local checks and look for [good first issues](https://github.com/durgaprasad-mr/differentially-private-threat-intelligence/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). We welcome bug fixes, synthetic examples, and proposals for future development.
-
-## License
-
-Released under the [MIT License](LICENSE).
+See the [contribution guide](CONTRIBUTING.md) or pick up a [good first issue](https://github.com/durgaprasad-mr/differentially-private-threat-intelligence/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). The project is released under the [MIT License](LICENSE).

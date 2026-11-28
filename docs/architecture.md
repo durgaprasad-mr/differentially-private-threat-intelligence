@@ -25,3 +25,7 @@ Both example scripts use synthetic data and can be run after installing the pack
 python examples/01_basic_analytics.py
 python examples/02_threat_sharing.py
 ```
+
+## Scaling, governance, and research
+
+Batch loading and in-memory budget accounting remain available through the original package API. The [streaming pipeline](streaming.md) reduces fixed window and severity bins incrementally and can distribute exact partial aggregation across trusted workers. The [REST service](service.md) adds dataset-scoped authorization and a transactional budget ledger. The [research module](research.md) trains a classifier from one private histogram and uses private outputs for anomaly scoring and aggregate forecasting.

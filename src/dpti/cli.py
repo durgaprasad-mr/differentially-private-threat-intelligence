@@ -9,15 +9,9 @@ from pathlib import Path
 from opendp.mod import OpenDPException
 
 from .analytics import CountQuery, DPQuery, HistogramQuery, MeanQuery, SumQuery
+from .analytics.bins import numeric_value
 from .data import ThreatIntelligenceFeed
 from .privacy import DPAnalytics
-
-
-def _numeric_value(value: object) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError, OverflowError):
-        return 0.0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -54,7 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         query = CountQuery(args.epsilon, args.delta)
         data = feed.indicators
     else:
-        data = [_numeric_value(row.get(args.column)) for row in feed]
+        data = [numeric_value(row.get(args.column)) for row in feed]
         if args.query == "histogram":
             query = HistogramQuery(args.epsilon, args.delta, args.bins, tuple(args.bounds))
         else:

@@ -137,3 +137,9 @@ output/
 *.pkl
 *.pickle
 .env.local
+
+# Local research runs and service configuration
+study-output/
+dpti-service.local.json
+*.sqlite3-wal
+*.sqlite3-shm

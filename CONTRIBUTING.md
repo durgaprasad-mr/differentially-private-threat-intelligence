@@ -9,7 +9,7 @@ From the repository root, use Python 3.10 or newer.
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[dev]'
+python -m pip install -e '.[dev,scale,service,research]'
 python -m pytest --cov=dpti
 python -m black --check src tests examples
 python -m isort --check-only src tests examples
