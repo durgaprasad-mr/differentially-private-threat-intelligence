@@ -1,17 +1,22 @@
 # REST service and audit ledger
 
-Install `python -m pip install '.[service]'`. Start from the repository root and generate a configuration for the bundled synthetic feed. This example creates credentials for a single operator with both release and audit access. Keep the printed token in your local shell.
+Install `python -m pip install '.[service]'`. Open two terminals in the repository root and activate the same Python environment in both.
+
+### Configure the synthetic feed
+
+In the first terminal, generate separate tokens for the analyst and auditor. Keep this terminal open for the requests below. The configuration grants each identity access to the bundled `demo` dataset and stores only the token hashes.
 
 ```bash
+export ANALYST_TOKEN=$(python -c 'from secrets import token_urlsafe; print(token_urlsafe(32))')
+export AUDITOR_TOKEN=$(python -c 'from secrets import token_urlsafe; print(token_urlsafe(32))')
 python - <<'PY'
 from hashlib import sha256
 from pathlib import Path
-from secrets import token_urlsafe
 import json
+import os
 
-token = token_urlsafe(32)
 config = {
-    "database": "dpti-demo.sqlite3",
+    "database": "dpti-roles-demo.sqlite3",
     "datasets": {
         "demo": {
             "path": "examples/synthetic-threats.csv",
@@ -19,32 +24,51 @@ config = {
         }
     },
     "identities": {
-        "operator": {
-            "role": "admin",
+        role: {
+            "role": role,
             "datasets": ["demo"],
-            "token_sha256": sha256(token.encode()).hexdigest(),
+            "token_sha256": sha256(os.environ[variable].encode()).hexdigest(),
         }
+        for role, variable in [("analyst", "ANALYST_TOKEN"), ("auditor", "AUDITOR_TOKEN")]
     },
 }
-path = Path("dpti-service.local.json")
-with path.open("x", encoding="utf-8") as output:
+with Path("dpti-roles.local.json").open("x", encoding="utf-8") as output:
     json.dump(config, output, indent=2)
-print(token)
 PY
-
-dpti-serve dpti-service.local.json
 ```
 
-From another shell, set `DPTI_TOKEN` to the printed token. Include an independently generated UUID for each new release, and reuse it when retrying that release. The same principal, dataset, UUID, and query parameters return the stored noisy result without a new charge.
+In the second terminal, start the service and leave it running.
 
 ```bash
-REQUEST_ID=$(python -c "from uuid import uuid4; print(uuid4())")
-curl -fsS http://127.0.0.1:8000/v1/datasets/demo/query \
-  -H "Authorization: Bearer $DPTI_TOKEN" -H 'Content-Type: application/json' \
-  --data "{\"request_id\":\"$REQUEST_ID\",\"query\":\"count\",\"epsilon\":0.4}"
+dpti-serve dpti-roles.local.json
+```
 
-curl -fsS http://127.0.0.1:8000/v1/datasets/demo/audit \
-  -H "Authorization: Bearer $DPTI_TOKEN"
+### Release a count and inspect its audit record
+
+Back in the first terminal, submit a count as the analyst. Generate a new UUID for each new release. To retry this release, reuse the same payload and analyst token to retrieve the stored result without another charge.
+
+```bash
+BASE=http://127.0.0.1:8000/v1/datasets/demo
+REQUEST_ID=$(python -c 'from uuid import uuid4; print(uuid4())')
+PAYLOAD=$(printf '{"request_id":"%s","query":"count","epsilon":0.4}' "$REQUEST_ID")
+curl -fsS "$BASE/query" -H "Authorization: Bearer $ANALYST_TOKEN" \
+  -H 'Content-Type: application/json' --data "$PAYLOAD"
+
+curl -fsS "$BASE/audit" -H "Authorization: Bearer $AUDITOR_TOKEN"
+```
+
+The first response contains the noisy count. In the auditor's response, find the entry in `releases` with the same `request_id`. It records `principal` and `role` as `analyst`, `query` as `count`, and `epsilon` as `0.4`.
+
+### Check the role boundaries
+
+Run these in the same terminal. Each command prints the HTTP status. Expect `403` for both the analyst reading the audit log and the auditor requesting a release.
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/audit" \
+  -H "Authorization: Bearer $ANALYST_TOKEN"
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/query" \
+  -H "Authorization: Bearer $AUDITOR_TOKEN" \
+  -H 'Content-Type: application/json' --data "$PAYLOAD"
 ```
 
 | Operation | Access |
