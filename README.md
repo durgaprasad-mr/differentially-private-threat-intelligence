@@ -59,6 +59,7 @@ The chart uses 32 synthetic trials per setting. The study also records histogram
 - [Privacy model and composition](docs/privacy-theory.md)
 - [Streaming and distributed processing](docs/streaming.md)
 - [REST service and audit ledger](docs/service.md)
+- [Persistent CLI budget ledger proposal](docs/cli-budget-ledger.md)
 - [Synthetic research and reproducibility](docs/research.md)
 
 The privacy unit is one added or removed row. Choose public bounds, bins, labels, windows, and costs before seeing private data. Keep raw feeds and diagnostics inside the trusted environment. Each direct CLI run starts a fresh budget. Use the service ledger for persistent accounting, and compose separately released outputs on overlapping rows.
