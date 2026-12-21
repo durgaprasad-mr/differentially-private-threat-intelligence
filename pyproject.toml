@@ -46,6 +46,7 @@ dev = [
 dpti = "dpti.cli:main"
 dpti-stream = "dpti.pipeline:main"
 dpti-serve = "dpti.service:main"
+dpti-demo = "dpti.demo:main"
 
 [project.urls]
 Repository = "https://github.com/durgaprasad-mr/differentially-private-threat-intelligence"

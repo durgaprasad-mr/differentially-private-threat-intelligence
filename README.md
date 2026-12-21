@@ -1,10 +1,37 @@
 # Differentially Private Threat Intelligence
 
-Analyze threat feeds and share aggregate results with row-level differential privacy. DPTI combines a Python API and CLI, trusted distributed processing, an audited REST service, and reproducible experiments for private classification, anomaly scoring, and aggregate forecasting.
+**Share what your threat data says in aggregate — without exposing any single record.**
+
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0078D4?style=flat)
+![License MIT](https://img.shields.io/badge/license-MIT-green?style=flat)
+![Platform macOS](https://img.shields.io/badge/platform-macOS-black?style=flat)
+![Platform Windows](https://img.shields.io/badge/platform-Windows-0078D4?style=flat)
+![Platform Linux](https://img.shields.io/badge/platform-Linux-555555?style=flat)
+
+## What is this project, in simple words?
+
+Security teams want to share threat statistics ("how many high-severity phishing events this week?") without leaking the underlying records. Differential privacy solves this by adding carefully calibrated noise to aggregate answers, so no single row can be identified from the result — with a mathematical bound, controlled by a privacy budget called **epsilon (ε)**: smaller ε means stronger privacy and noisier answers.
+
+DPTI is a Python toolkit for that workflow: a CLI and Python API for private counts, sums, means, histograms and quantiles; streaming window releases; trusted distributed processing; an audited REST service with a persistent privacy ledger; and reproducible research experiments. It is built on [OpenDP](https://opendp.org/).
 
 ![Architecture overview showing feed ingestion, OpenDP measurement and budget accounting, and audited releases](docs/assets/architecture.png)
 
-[Quick start](#quick-start) · [Research results](#research-results) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Contribute](#contribute)
+[Realtime live demo](#realtime-live-demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Research results](#research-results) · [Limitations](#honest-limitations) · [Documentation](#documentation) · [Contribute](#contribute)
+
+## Realtime live demo
+
+Watch simulated threat events stream through the differential-privacy pipeline, with noisy aggregates updating live:
+
+```bash
+python -m pip install .
+dpti-demo
+# open http://127.0.0.1:8765
+```
+
+![DPTI realtime live demo dashboard with noisy severity histogram and per-window totals](docs/assets/live-demo.png)
+
+*Real screenshot of the running demo. Synthetic events (phishing, malware, ransomware, scans…) stream into disjoint 5-second windows; each window is released once with ε = 0.5 and the dashboard updates every second. Options: `dpti-demo --epsilon 0.2 --interval 2 --port 8765`. Docker: `docker build -t dpti . && docker run -p 8765:8765 dpti`.*
+
 
 ## Quick start
 
@@ -30,12 +57,49 @@ On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Each com
 | Audited API | Install `.[service]` and run `dpti-serve` with dataset-scoped roles and a persistent privacy ledger. |
 | Research | Install `.[research]` and run the synthetic study or use the private classifier, anomaly scoring, and count forecasting APIs. |
 
+Example output (values vary per release — that noise is the privacy mechanism):
+
+```bash
+$ dpti examples/synthetic-threats.csv --epsilon 1 count
+{"query": "count", "epsilon": 1.0, "delta": 0.0, "result": 5.53}
+$ dpti examples/synthetic-threats.json --epsilon 1 histogram --range 0 10 --bins 5
+{"query": "histogram", "epsilon": 1.0, "delta": 0.0, "result": {"bin_centers": [1.0, 3.0, 5.0, 7.0, 9.0], "noisy_counts": [0.0, 1.01, 2.98, 1.24, 0.53]}}
+```
+
 Try the distributed reducer locally with the bundled event feed.
 
 ```bash
 dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 \
   --edges 0 5 10 --epsilon 1 --workers 2
 ```
+
+## How it works
+
+```text
+Threat feed (CSV / JSON / JSONL events)
+        │
+        ▼
+Validate + bound ── public ranges, bins, windows and labels chosen
+        │           before seeing private data; each row's influence capped
+        ▼
+Measure (OpenDP) ── Laplace / Gaussian noise calibrated to sensitivity
+        │           and the epsilon budget for that query
+        ▼
+Budget accounting ─ every release charges epsilon; composition across
+        │           releases on overlapping rows is tracked and enforced
+        ▼
+Release ─────────── noisy aggregate + privacy parameters, audited in
+                    the service ledger when using the REST API
+```
+
+## Honest limitations
+
+- **Epsilon is a policy choice, not a magic number.** ε = 1 is a common research setting; production sharing needs a deliberate budget across *all* releases on overlapping data, not per query in isolation.
+- **The privacy unit is one row.** If one person/device contributes many rows, row-level DP does not hide that entity.
+- **Each direct CLI run starts a fresh budget.** Use the REST service's persistent ledger for real accounting; composing separately released outputs is your responsibility.
+- **Bounds must be public.** Choosing ranges/bins after looking at private data leaks information; the toolkit assumes you set them in advance.
+- **Trusted processing.** Raw feeds, Dask workers and diagnostics stay inside your trusted environment; DP protects the *released aggregates*, not your infrastructure.
+- This is a research implementation (Alpha), not an audited production privacy product.
 
 ## Research results
 
