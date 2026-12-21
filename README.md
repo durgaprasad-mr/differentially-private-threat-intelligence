@@ -75,7 +75,7 @@ dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 \
 
 ## How it works
 
-![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.png)
+![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.gif)
 
 ## Honest limitations
 
