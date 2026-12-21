@@ -75,22 +75,7 @@ dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 \
 
 ## How it works
 
-```text
-Threat feed (CSV / JSON / JSONL events)
-        │
-        ▼
-Validate + bound ── public ranges, bins, windows and labels chosen
-        │           before seeing private data; each row's influence capped
-        ▼
-Measure (OpenDP) ── Laplace / Gaussian noise calibrated to sensitivity
-        │           and the epsilon budget for that query
-        ▼
-Budget accounting ─ every release charges epsilon; composition across
-        │           releases on overlapping rows is tracked and enforced
-        ▼
-Release ─────────── noisy aggregate + privacy parameters, audited in
-                    the service ledger when using the REST API
-```
+![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.png)
 
 ## Honest limitations
 
