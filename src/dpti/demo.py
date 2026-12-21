@@ -92,18 +92,18 @@ _PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DPTI — Realtime Live Demo</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecf8;margin:0;padding:24px}
-h1{margin:0 0 4px}.sub{color:#9aa7c7;margin-bottom:20px}
+body{font-family:system-ui,sans-serif;background:#f7f7f5;color:#1a1a1a;margin:0;padding:24px}
+h1{margin:0 0 4px}.sub{color:#6b6b6b;margin-bottom:20px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
-.card{background:#151c36;border:1px solid #26325e;border-radius:14px;padding:16px}
-.card b{font-size:28px;display:block}.card span{color:#9aa7c7;font-size:13px}
-.panel{background:#151c36;border:1px solid #26325e;border-radius:14px;padding:16px;margin-bottom:16px}
+.card{background:#ffffff;border:1px solid #e2e2e0;border-radius:8px;padding:16px}
+.card b{font-size:28px;display:block}.card span{color:#6b6b6b;font-size:13px}
+.panel{background:#ffffff;border:1px solid #e2e2e0;border-radius:8px;padding:16px;margin-bottom:16px}
 .bar{display:flex;align-items:center;gap:10px;margin:6px 0}
-.bar label{width:90px;color:#9aa7c7;font-size:13px}
-.bar .track{flex:1;background:#0b1020;border-radius:6px;height:20px}
-.bar .fill{height:20px;border-radius:6px;background:linear-gradient(90deg,#4f7cff,#9b5cff)}
+.bar label{width:90px;color:#6b6b6b;font-size:13px}
+.bar .track{flex:1;background:#eeeeec;border-radius:6px;height:20px}
+.bar .fill{height:20px;border-radius:6px;background:#2f6f5e}
 .bar output{width:60px;text-align:right}
-li{color:#c6d0ee}.spike{color:#ffb454;font-weight:700}
+li{color:#333333}.spike{color:#b45309;font-weight:700}
 canvas{width:100%;height:140px}
 </style>
 <h1>🛡️ DPTI Realtime Live Demo</h1>
@@ -133,7 +133,7 @@ async function refresh(){
   `<li>t=${e.timestamp}s · ${e.category} · severity ${e.severity}</li>`).join('')+
   (last&&last.spike?'<li class="spike">⚠ simulated spike window</li>':'');
  const cv=document.getElementById('chart'),ctx=cv.getContext('2d');
- ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle='#4f7cff';ctx.lineWidth=2;ctx.beginPath();
+ ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle='#2f6f5e';ctx.lineWidth=2;ctx.beginPath();
  const vals=s.releases.map(r=>r.noisy_total),m=Math.max(1,...vals);
  vals.forEach((v,i)=>{const x=i/(Math.max(1,vals.length-1))*cv.width,y=cv.height-8-(v/m)*(cv.height-16);
   i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
