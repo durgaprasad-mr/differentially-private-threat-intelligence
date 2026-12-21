@@ -8,15 +8,13 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0078D4?style=flat)
 ![License MIT](https://img.shields.io/badge/license-MIT-green?style=flat)
 
-![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.gif)
-
 ## What is this project, in simple words?
 
 Security teams want to share threat statistics ("how many high-severity phishing events this week?") without leaking the underlying records. Differential privacy solves this by adding carefully calibrated noise to aggregate answers, so no single row can be identified from the result — with a mathematical bound, controlled by a privacy budget called **epsilon (ε)**: smaller ε means stronger privacy and noisier answers.
 
 DPTI is a Python toolkit for that workflow: a CLI and Python API for private counts, sums, means, histograms and quantiles; streaming window releases; trusted distributed processing; an audited REST service with a persistent privacy ledger; and reproducible research experiments. It is built on [OpenDP](https://opendp.org/).
 
-![Architecture overview showing feed ingestion, OpenDP measurement and budget accounting, and audited releases](docs/assets/architecture.png)
+![Architecture overview showing feed ingestion, OpenDP measurement and budget accounting, and audited releases](docs/assets/architecture.gif)
 
 [Realtime live demo](#realtime-live-demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Research results](#research-results) · [Limitations](#honest-limitations) · [Documentation](#documentation) · [Contribute](#contribute)
 
@@ -77,7 +75,7 @@ dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 \
 
 ## How it works
 
-Threat feed → validate and bound → measure with OpenDP → budget accounting → private release. The animated diagram at the top of this README shows the flow.
+Threat feed → validate and bound → measure with OpenDP → budget accounting → private release. The animated architecture diagram above shows the Ingest → Measure → Release flow.
 
 ## Honest limitations
 
