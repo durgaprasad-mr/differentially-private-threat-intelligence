@@ -15,7 +15,7 @@ DPTI runs in a trusted local Python process. The input is a UTF-8 CSV with a hea
 | `SumQuery(epsilon, delta=None, max_value=1.0)` | Clips every numeric value to the public interval `[-max_value, max_value]` and releases the sum. |
 | `MeanQuery(epsilon, delta=None, max_value=1.0)` | Divides a noisy bounded sum by a noisy count floored at one and clips the result to the public interval. |
 | `HistogramQuery(epsilon, delta=None, bins=10, range_tuple=(lower, upper))` | Releases counts and public bin centers. Values outside the range are omitted. |
-| `DPAggregations.dp_quantile(values, q, epsilon, delta=None, max_value=bound)` | Releases a quantile for a public absolute bound and `q` between zero and one. The estimate can be noisy for wide bounds. |
+| `DPAggregations.dp_quantile(values, q, epsilon, delta=None, max_value=bound)` | Releases a quantile for a public absolute bound and `q` between zero and one, read off a noisy public-grid histogram CDF. Interior quantiles are much more accurate than direct noising; q=0/q=1 are near the public bounds, not private min/max. |
 
 Queries called directly with `query.execute(data)` or through `DPAggregations` are individual releases. Use `DPAnalytics` for the query classes or account for the costs of direct calls independently. For an existing exact count, `DPAnalytics.count` accepts a caller-supplied sensitivity and optional per-release costs. Omitting epsilon spends the available epsilon for that call. `DPAnalytics.reset_budget()` is for switching to an independent privacy unit population.
 

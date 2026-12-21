@@ -186,3 +186,48 @@ class PrivacyBudget:
             f"Budget: ε={self.spent_epsilon:.4f}/{self.total_epsilon:.4f}, "
             f"δ={self.spent_delta:.2e}/{self.total_delta:.2e}"
         )
+
+
+class ZCDPAccountant:
+    """Track Gaussian releases in zero-concentrated DP (rho-zCDP).
+
+    Each Gaussian release with sensitivity s and noise sigma costs
+    rho = s^2 / (2 sigma^2); rho adds across releases. Convert the total
+    to (epsilon, delta) with epsilon = rho + 2*sqrt(rho * ln(1/delta)).
+    This is tighter than basic composition for many Gaussian queries,
+    which is the usual interview follow-up to "how does budget add up?".
+    """
+
+    def __init__(self) -> None:
+        self._rho = 0.0
+        self.releases = 0
+
+    @property
+    def rho(self) -> float:
+        return self._rho
+
+    def add_gaussian(self, sensitivity: float, sigma: float) -> float:
+        """Record one Gaussian release; return its rho cost."""
+        _validate_bound(sensitivity, "sensitivity")
+        if not math.isfinite(sigma) or sigma <= 0:
+            raise ValueError("sigma must be finite and positive")
+        cost = sensitivity**2 / (2.0 * sigma**2)
+        self._rho += cost
+        self.releases += 1
+        return cost
+
+    def add_rho(self, rho: float) -> None:
+        _validate_bound(rho, "rho")
+        self._rho += rho
+        self.releases += 1
+
+    def epsilon(self, delta: float) -> float:
+        """Convert accumulated rho to epsilon at the given delta."""
+        if not 0 < delta < 1:
+            raise ValueError("delta must be in (0, 1)")
+        if self._rho == 0:
+            return 0.0
+        return self._rho + 2.0 * math.sqrt(self._rho * math.log(1.0 / delta))
+
+    def __str__(self) -> str:
+        return f"zCDP: rho={self._rho:.6f} over {self.releases} release(s)"

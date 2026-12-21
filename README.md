@@ -12,7 +12,7 @@
 
 Security teams want to share threat statistics ("how many high-severity phishing events this week?") without leaking the underlying records. Differential privacy solves this by adding carefully calibrated noise to aggregate answers, so no single row can be identified from the result — with a mathematical bound, controlled by a privacy budget called **epsilon (ε)**: smaller ε means stronger privacy and noisier answers.
 
-DPTI is a Python toolkit for that workflow: a CLI and Python API for private counts, sums, means, histograms and quantiles; streaming window releases; trusted distributed processing; an audited REST service with a persistent privacy ledger; and reproducible research experiments. It is built on [OpenDP](https://opendp.org/).
+DPTI is a Python toolkit for that workflow: a CLI and Python API for private counts, sums, means, variances, histograms and quantiles; streaming window releases; trusted distributed processing; an audited REST service with a persistent privacy ledger; and reproducible research experiments. It is built on [OpenDP](https://opendp.org/).
 
 ![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.gif)
 
@@ -51,7 +51,7 @@ On Windows, activate the environment with `.venv\Scripts\Activate.ps1`. Each com
 
 | Workflow | Run it |
 | --- | --- |
-| Batch analytics | `dpti` for counts, bounded sums and means, and histograms. Use the Python API for quantiles and a shared in-memory budget. |
+| Batch analytics | `dpti` for counts, bounded sums and means, and histograms. Use the Python API for quantiles, variance, confidence intervals and a shared in-memory budget. |
 | Event streams | `dpti-stream` for fixed-window JSONL releases. Use `LiveWindows` to ingest events and release windows on a public schedule. |
 | Distributed processing | Use local processes with `--workers` or install `.[scale]` and connect to a trusted Dask scheduler. |
 | Audited API | Install `.[service]` and run `dpti-serve` with dataset-scoped roles and a persistent privacy ledger. |
@@ -77,7 +77,43 @@ dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 \
 
 Threat feed → validate and bound → measure with OpenDP → budget accounting → private release. The animated architecture diagram below shows the Ingest → Measure → Release flow.
 
+A few accuracy choices worth knowing, all at the same epsilon:
+
+- **Quantiles** are read off a noisy histogram over a public grid (one
+  sensitivity-1 release, then post-processing), not by noising the
+  quantile directly, which would need sensitivity equal to the whole
+  public range.
+- **Means** split epsilon between sum and count by default; pass
+  `public_count` when the row count is genuinely public and the whole
+  budget goes to the sum. `count_share` tunes the split otherwise.
+- **Histograms** can be projected onto a public total
+  (`public_total=...`, consistency post-processing) instead of only
+  clipping negatives; counts are clipped at zero.
+- **Confidence intervals** (`laplace_interval`, `count_interval`,
+  `gaussian_interval`) come from the public noise scale, so they cost no
+  extra budget. A `ZCDPAccountant` tracks Gaussian releases in rho-zCDP
+  for tighter composition than basic epsilon addition.
+
 ![Architecture overview showing feed ingestion, OpenDP measurement and budget accounting, and audited releases](docs/assets/architecture.gif)
+
+## Benchmarks (measured)
+
+`python benchmarks/bench_accuracy.py --trials 400` compares methods at
+the same epsilon on 1,000 synthetic severities (~N(5, 2) clipped to
+[0, 10], seed 42), epsilon = 1, mean absolute error over 400 trials.
+OpenDP noise is not seedable, so reruns vary slightly:
+
+| Release | Naive method | This toolkit |
+| --- | ---: | ---: |
+| Median | 7.50 (direct Laplace, full-range sensitivity) | **0.042** (noisy public-grid CDF) |
+| Mean | 0.040 (epsilon split sum/count) | **0.021** (`public_count`, all epsilon on sum) |
+| Histogram, MAE per bin | 1.00 (clip negatives) | **0.96** (projected onto public total) |
+| Count of 3 | 1.06 (raw Laplace) | **1.05** (clipped at zero) |
+
+The public-count and public-total rows only apply when that total really
+is public knowledge; using a private total there would leak it. The
+median row is the honest headline: method choice matters more than
+epsilon tweaks.
 
 ## Honest limitations
 
@@ -86,6 +122,8 @@ Threat feed → validate and bound → measure with OpenDP → budget accounting
 - **Each direct CLI run starts a fresh budget.** Use the REST service's persistent ledger for real accounting; composing separately released outputs is your responsibility.
 - **Bounds must be public.** Choosing ranges/bins after looking at private data leaks information; the toolkit assumes you set them in advance.
 - **Trusted processing.** Raw feeds, Dask workers and diagnostics stay inside your trusted environment; DP protects the *released aggregates*, not your infrastructure.
+- **Quantile extremes are not private min/max.** q=0 and q=1 land near the public bounds by construction; interior quantiles are the accurate ones.
+- **Variance leans high** at small n or epsilon, because noise inflates the squared terms; it is clipped to [0, max²] but not debiased.
 - This is a research implementation (Alpha), not an audited production privacy product.
 
 ## Research results

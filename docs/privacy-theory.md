@@ -9,7 +9,7 @@ A row may contain information about several people or systems, and several rows 
 - **Laplace** is used when delta is omitted. With delta supplied, the library uses **Gaussian** noise calibrated through zero-concentrated differential privacy and checked against the requested (ε, δ) using OpenDP.
 - **Counts** change by at most one between adjacent inputs. For a **histogram**, each row contributes to at most one public bin. Both negative noisy counts and counts larger than the feed can arise. Histogram counts are floored at zero as post-processing.
 - **Sums** clip each contribution to the public interval and use OpenDP's sensitivity bound for floating-point summation. **Means** split both budget parameters across a noisy sum and a noisy count, so the true denominator stays private.
-- **Quantiles** use the full width of a public interval for sensitivity. **Selection** via `ExponentialMechanism.select` relies on a fixed public option set and an upper bound on the maximum change in each score.
+- **Quantiles** count clipped values into a public grid, release that histogram once (sensitivity one), and read the quantile off the noisy CDF as post-processing. Noising a quantile directly would need sensitivity equal to the full public width and is far less accurate at the same epsilon. **Selection** via `ExponentialMechanism.select` relies on a fixed public option set and an upper bound on the maximum change in each score.
 
 Choose epsilon, delta, bounds, and bin edges independently of the private data. Treat missing and non-finite numeric inputs as zero or define another public, row-by-row preprocessing rule. An empty valid input is eligible for the same measurements as a nonempty input.
 

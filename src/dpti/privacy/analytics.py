@@ -54,9 +54,9 @@ class DPAnalytics:
                 if delta_cost == 0 and delta is None:
                     raise RuntimeError("Delta budget exhausted")
                 with self._budget._reserve(cost, delta_cost):
-                    return GaussianNoise.add_noise(value, sensitivity, cost, delta_cost)
+                    return max(0.0, GaussianNoise.add_noise(value, sensitivity, cost, delta_cost))
             with self._budget._reserve(cost, 0.0):
-                return LaplaceNoise.add_noise(value, sensitivity, cost)
+                return max(0.0, LaplaceNoise.add_noise(value, sensitivity, cost))
 
     def execute(self, query: "DPQuery", data: Any) -> Any:
         """Execute a query and charge its stated epsilon and delta costs on success."""

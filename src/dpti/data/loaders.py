@@ -22,10 +22,17 @@ class ThreatIntelligenceFeed:
         with path.open(encoding="utf-8-sig", newline="") as source:
             if suffix == ".csv":
                 reader = csv.DictReader(source)
+                if not reader.fieldnames or not any(reader.fieldnames):
+                    raise ValueError("CSV feed has no header row")
                 self.indicators = list(reader)
                 self.data = pd.DataFrame.from_records(self.indicators, columns=reader.fieldnames)
             else:
-                payload = json.load(source)
+                try:
+                    payload = json.load(source)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        f"invalid JSON feed ({exc.msg} at line {exc.lineno})"
+                    ) from exc
                 if isinstance(payload, dict) and all(
                     isinstance(column, (dict, list)) for column in payload.values()
                 ):
