@@ -14,7 +14,7 @@ Security teams want to share threat statistics ("how many high-severity phishing
 
 DPTI is a Python toolkit for that workflow: a CLI and Python API for private counts, sums, means, histograms and quantiles; streaming window releases; trusted distributed processing; an audited REST service with a persistent privacy ledger; and reproducible research experiments. It is built on [OpenDP](https://opendp.org/).
 
-![Architecture overview showing feed ingestion, OpenDP measurement and budget accounting, and audited releases](docs/assets/architecture.gif)
+![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.gif)
 
 [Realtime live demo](#realtime-live-demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Research results](#research-results) · [Limitations](#honest-limitations) · [Documentation](#documentation) · [Contribute](#contribute)
 
@@ -75,9 +75,9 @@ dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 \
 
 ## How it works
 
-Threat feed → validate and bound → measure with OpenDP → budget accounting → private release. The animated architecture diagram above shows the Ingest → Measure → Release flow.
+Threat feed → validate and bound → measure with OpenDP → budget accounting → private release. The animated architecture diagram below shows the Ingest → Measure → Release flow.
 
-![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.gif)
+![Architecture overview showing feed ingestion, OpenDP measurement and budget accounting, and audited releases](docs/assets/architecture.gif)
 
 ## Honest limitations
 
