@@ -21,8 +21,8 @@ from dpti.analytics import DPAggregations  # noqa: E402
 from dpti.pipeline import WindowPlan, private_windows  # noqa: E402
 from dpti.research import forecast_next_count, train_private_model  # noqa: E402
 
-INK, MUTED, BG, PANEL = "#edf5fd", "#a6b9d1", "#0e1623", "#172438"
-TEAL, AMBER, VIOLET = "#6bead0", "#ffc28b", "#bfbaff"
+INK, MUTED, BG, PANEL = "#1a1a1a", "#6b6b6b", "#ffffff", "#f7f7f5"
+TEAL, AMBER, VIOLET = "#2f6f5e", "#b45309", "#555555"
 EDGES = tuple(np.linspace(0, 10, 11))
 EPSILONS = (0.2, 0.5, 1.0, 2.0)
 DATASET_SIZES = (64, 512, 4096)
@@ -158,7 +158,7 @@ def architecture_image(path):
                 0.44,
                 boxstyle="round,pad=0.01,rounding_size=0.025",
                 facecolor=panel,
-                edgecolor="#30415b",
+                edgecolor="#dddddd",
             )
         )
         ax.text(left + 0.027, 0.54, headline, fontsize=20, color=accent, weight="bold")
@@ -178,9 +178,9 @@ def utility_image(path, metrics):
     ax.set_xlabel("Epsilon per mean release", color=INK)
     ax.set_ylabel("Mean absolute error · severity points", color=INK)
     ax.tick_params(colors=MUTED)
-    ax.spines[:].set_color("#30415b")
-    ax.grid(axis="y", color="#30415b", alpha=0.75)
-    ax.legend(facecolor=BG, edgecolor="#30415b", labelcolor=INK)
+    ax.spines[:].set_color("#dddddd")
+    ax.grid(axis="y", color="#dddddd", alpha=0.75)
+    ax.legend(facecolor=BG, edgecolor="#dddddd", labelcolor=INK)
     fig.text(0.13, 0.90, "Privacy and utility", fontsize=25, weight="bold", color=INK)
     fig.text(0.13, 0.82, "Synthetic severity means with public bound ±10", fontsize=13, color=MUTED)
     fig.subplots_adjust(top=0.75, left=0.13, right=0.95, bottom=0.17)
