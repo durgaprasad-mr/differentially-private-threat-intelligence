@@ -37,8 +37,10 @@ class DemoState:
 
     def _new_plan(self) -> LiveWindows:
         plan = WindowPlan(
-            start=self._plan_start, width=WINDOW_SECONDS,
-            windows=WINDOWS_PER_PLAN, edges=EDGES,
+            start=self._plan_start,
+            width=WINDOW_SECONDS,
+            windows=WINDOWS_PER_PLAN,
+            edges=EDGES,
         )
         return LiveWindows(plan, epsilon=self.epsilon)
 
@@ -94,10 +96,12 @@ _PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <style>
 body{font-family:system-ui,sans-serif;background:#f7f7f5;color:#1a1a1a;margin:0;padding:24px}
 h1{margin:0 0 4px}.sub{color:#6b6b6b;margin-bottom:20px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:14px;margin-bottom:20px}
 .card{background:#ffffff;border:1px solid #e2e2e0;border-radius:8px;padding:16px}
 .card b{font-size:28px;display:block}.card span{color:#6b6b6b;font-size:13px}
-.panel{background:#ffffff;border:1px solid #e2e2e0;border-radius:8px;padding:16px;margin-bottom:16px}
+.panel{background:#ffffff;border:1px solid #e2e2e0;border-radius:8px;
+padding:16px;margin-bottom:16px}
 .bar{display:flex;align-items:center;gap:10px;margin:6px 0}
 .bar label{width:90px;color:#6b6b6b;font-size:13px}
 .bar .track{flex:1;background:#eeeeec;border-radius:6px;height:20px}
@@ -116,7 +120,8 @@ Synthetic data only; each disjoint 5-second window is released once.</p>
 <div class="card"><b id="windows">–</b><span>windows released</span></div>
 </div>
 <div class="panel"><h3>Latest window — noisy severity histogram</h3><div id="bars"></div></div>
-<div class="panel"><h3>Noisy total per window</h3><canvas id="chart" width="900" height="140"></canvas></div>
+<div class="panel"><h3>Noisy total per window</h3>
+<canvas id="chart" width="900" height="140"></canvas></div>
 <div class="panel"><h3>Recent synthetic events</h3><ul id="feed"></ul></div>
 <script>
 async function refresh(){
@@ -128,14 +133,17 @@ async function refresh(){
  document.getElementById('windows').textContent=s.releases.length;
  const max=Math.max(1,...(last?last.noisy_counts:[1]));
  document.getElementById('bars').innerHTML=(last?last.noisy_counts:[]).map((c,i)=>
-  `<div class="bar"><label>${s.edges[i]}–${s.edges[i+1]??'∞'}</label><div class="track"><div class="fill" style="width:${100*c/max}%"></div></div><output>${c}</output></div>`).join('');
+  `<div class="bar"><label>${s.edges[i]}–${s.edges[i+1]??'∞'}</label>`+
+  `<div class="track"><div class="fill" style="width:${100*c/max}%"></div></div>`+
+  `<output>${c}</output></div>`).join('');
  document.getElementById('feed').innerHTML=s.recent_events.map(e=>
   `<li>t=${e.timestamp}s · ${e.category} · severity ${e.severity}</li>`).join('')+
   (last&&last.spike?'<li class="spike">⚠ simulated spike window</li>':'');
  const cv=document.getElementById('chart'),ctx=cv.getContext('2d');
  ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle='#2f6f5e';ctx.lineWidth=2;ctx.beginPath();
  const vals=s.releases.map(r=>r.noisy_total),m=Math.max(1,...vals);
- vals.forEach((v,i)=>{const x=i/(Math.max(1,vals.length-1))*cv.width,y=cv.height-8-(v/m)*(cv.height-16);
+ vals.forEach((v,i)=>{const x=i/(Math.max(1,vals.length-1))*cv.width;
+  const y=cv.height-8-(v/m)*(cv.height-16);
   i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
 }
 refresh();setInterval(refresh,700);
@@ -170,10 +178,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--epsilon", type=float, default=0.5,
-                        help="privacy budget per disjoint window (default 0.5)")
-    parser.add_argument("--interval", type=float, default=1.0,
-                        help="seconds between window releases (default 1)")
+    parser.add_argument(
+        "--epsilon",
+        type=float,
+        default=0.5,
+        help="privacy budget per disjoint window (default 0.5)",
+    )
+    parser.add_argument(
+        "--interval", type=float, default=1.0, help="seconds between window releases (default 1)"
+    )
     args = parser.parse_args()
     state = DemoState(epsilon=args.epsilon)
     state.tick()  # first release immediately so the dashboard is never empty
