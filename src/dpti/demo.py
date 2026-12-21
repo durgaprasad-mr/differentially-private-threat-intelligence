@@ -94,23 +94,37 @@ _PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DPTI — Realtime Live Demo</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#f7f7f5;color:#1a1a1a;margin:0;padding:24px}
-h1{margin:0 0 4px}.sub{color:#6b6b6b;margin-bottom:20px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-gap:14px;margin-bottom:20px}
-.card{background:#ffffff;border:1px solid #e2e2e0;border-radius:8px;padding:16px}
-.card b{font-size:28px;display:block}.card span{color:#6b6b6b;font-size:13px}
-.panel{background:#ffffff;border:1px solid #e2e2e0;border-radius:8px;
-padding:16px;margin-bottom:16px}
-.bar{display:flex;align-items:center;gap:10px;margin:6px 0}
-.bar label{width:90px;color:#6b6b6b;font-size:13px}
-.bar .track{flex:1;background:#eeeeec;border-radius:6px;height:20px}
-.bar .fill{height:20px;border-radius:6px;background:#2f6f5e}
-.bar output{width:60px;text-align:right}
-li{color:#333333}.spike{color:#b45309;font-weight:700}
-canvas{width:100%;height:140px}
+*{box-sizing:border-box}
+body{font-family:-apple-system,system-ui,"Segoe UI",sans-serif;background:#ffffff;
+color:#111111;margin:0;padding:56px 28px 72px}
+.wrap{max-width:1080px;margin:0 auto}
+.badge{display:inline-block;background:#f5f5f7;color:#2f6f5e;border-radius:999px;
+padding:7px 16px;font-size:12px;font-weight:700;letter-spacing:.08em;margin-bottom:20px}
+h1{margin:0 0 12px;font-size:42px;font-weight:800;letter-spacing:-.02em;color:#000000}
+.sub{color:#6e6e73;font-size:16px;line-height:1.6;max-width:640px;margin:0 0 36px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:18px;margin-bottom:22px}
+.card{background:#f5f5f7;border-radius:18px;padding:26px 24px;
+box-shadow:0 2px 14px rgba(0,0,0,.04)}
+.card b{font-size:34px;font-weight:800;color:#000000;display:block;margin-bottom:6px}
+.card span{color:#6e6e73;font-size:13px;line-height:1.45;display:block}
+.panel{background:#ffffff;border:1px solid #ececf0;border-radius:18px;
+padding:30px;margin-bottom:22px;box-shadow:0 4px 24px rgba(0,0,0,.05)}
+.panel h3{margin:0 0 20px;font-size:18px;font-weight:700;color:#000000}
+.bar{display:flex;align-items:center;gap:14px;margin:12px 0}
+.bar label{width:76px;color:#6e6e73;font-size:13px;font-weight:600}
+.bar .track{flex:1;background:#f0f0f2;border-radius:999px;height:22px;overflow:hidden}
+.bar .fill{height:22px;border-radius:999px;background:#2f6f5e;min-width:0}
+.bar output{width:64px;text-align:right;font-weight:700;color:#111111}
+ul{list-style:none;margin:0;padding:0}
+li{background:#f5f5f7;border-radius:999px;padding:11px 18px;margin:9px 0;
+color:#333333;font-size:14px}
+.spike{color:#2f6f5e;font-weight:700}
+canvas{width:100%;height:150px;display:block}
 </style>
-<h1>🛡️ DPTI Realtime Live Demo</h1>
+<div class="wrap">
+<span class="badge">● LIVE · SYNTHETIC DATA</span>
+<h1>DPTI Realtime Live Demo</h1>
 <p class="sub">Simulated threat events → differential-privacy window releases, updating live.
 Synthetic data only; each disjoint 5-second window is released once.</p>
 <div class="cards">
@@ -121,8 +135,9 @@ Synthetic data only; each disjoint 5-second window is released once.</p>
 </div>
 <div class="panel"><h3>Latest window — noisy severity histogram</h3><div id="bars"></div></div>
 <div class="panel"><h3>Noisy total per window</h3>
-<canvas id="chart" width="900" height="140"></canvas></div>
+<canvas id="chart" width="900" height="150"></canvas></div>
 <div class="panel"><h3>Recent synthetic events</h3><ul id="feed"></ul></div>
+</div>
 <script>
 async function refresh(){
  const s=await (await fetch('/api/state')).json();
@@ -140,7 +155,8 @@ async function refresh(){
   `<li>t=${e.timestamp}s · ${e.category} · severity ${e.severity}</li>`).join('')+
   (last&&last.spike?'<li class="spike">⚠ simulated spike window</li>':'');
  const cv=document.getElementById('chart'),ctx=cv.getContext('2d');
- ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle='#2f6f5e';ctx.lineWidth=2;ctx.beginPath();
+ ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle='#2f6f5e';ctx.lineWidth=2.5;
+ ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
  const vals=s.releases.map(r=>r.noisy_total),m=Math.max(1,...vals);
  vals.forEach((v,i)=>{const x=i/(Math.max(1,vals.length-1))*cv.width;
   const y=cv.height-8-(v/m)*(cv.height-16);
