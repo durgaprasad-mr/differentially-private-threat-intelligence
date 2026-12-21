@@ -77,6 +77,8 @@ dpti-stream examples/synthetic-events.jsonl --start 0 --width 60 --windows 3 \
 
 Threat feed → validate and bound → measure with OpenDP → budget accounting → private release. The animated architecture diagram above shows the Ingest → Measure → Release flow.
 
+![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.gif)
+
 ## Honest limitations
 
 - **Epsilon is a policy choice, not a magic number.** ε = 1 is a common research setting; production sharing needs a deliberate budget across *all* releases on overlapping data, not per query in isolation.
