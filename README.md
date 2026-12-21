@@ -28,7 +28,7 @@ dpti-demo
 # open http://127.0.0.1:8765
 ```
 
-![DPTI realtime live demo dashboard with noisy severity histogram and per-window totals](docs/assets/live-demo.png)
+![DPTI realtime live demo dashboard with noisy severity histogram and per-window totals](docs/assets/live-demo.gif)
 
 *Real screenshot of the running demo. Synthetic events (phishing, malware, ransomware, scans…) stream into disjoint 5-second windows; each window is released once with ε = 0.5 and the dashboard updates every second. Options: `dpti-demo --epsilon 0.2 --interval 2 --port 8765`. Docker: `docker build -t dpti . && docker run -p 8765:8765 dpti`.*
 
