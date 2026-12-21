@@ -8,6 +8,8 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0078D4?style=flat)
 ![License MIT](https://img.shields.io/badge/license-MIT-green?style=flat)
 
+![How it works: threat feed, validate and bound, measure with OpenDP, budget accounting, private release](docs/assets/how-it-works.gif)
+
 ## What is this project, in simple words?
 
 Security teams want to share threat statistics ("how many high-severity phishing events this week?") without leaking the underlying records. Differential privacy solves this by adding carefully calibrated noise to aggregate answers, so no single row can be identified from the result — with a mathematical bound, controlled by a privacy budget called **epsilon (ε)**: smaller ε means stronger privacy and noisier answers.
