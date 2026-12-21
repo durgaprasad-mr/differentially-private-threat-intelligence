@@ -2,11 +2,11 @@
 
 **Share what your threat data says in aggregate — without exposing any single record.**
 
+![Differential Privacy epsilon budget](https://img.shields.io/badge/Differential%20Privacy-epsilon%20budget-2f6f5e?style=flat)
+![OpenDP private aggregates](https://img.shields.io/badge/OpenDP-private%20aggregates-444444?style=flat)
+![Streaming live windows](https://img.shields.io/badge/Streaming-live%20windows-b45309?style=flat)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0078D4?style=flat)
 ![License MIT](https://img.shields.io/badge/license-MIT-green?style=flat)
-![Platform macOS](https://img.shields.io/badge/platform-macOS-black?style=flat)
-![Platform Windows](https://img.shields.io/badge/platform-Windows-0078D4?style=flat)
-![Platform Linux](https://img.shields.io/badge/platform-Linux-555555?style=flat)
 
 ## What is this project, in simple words?
 
