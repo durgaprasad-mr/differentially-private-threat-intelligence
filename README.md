@@ -105,6 +105,17 @@ is public knowledge; using a private total there would leak it. The
 median row is the headline: method choice matters more than
 epsilon tweaks.
 
+## Why I built this
+
+I'm a third-year BCA student specialising in AI, Big Data Analytics and
+Cybersecurity, and I built this to learn differential privacy by
+implementing it, not just reading about it. The part that changed how I think: the
+median. Noising it directly gave an error of 7.50 at ε = 1; reading it
+off a noisy public-grid histogram gave 0.042 at the same epsilon.
+Method choice mattered more than the budget. The trade-off I keep
+coming back to is `public_count`: it halves the mean's error, but only
+when the row count is truly public, so the toolkit makes you opt in.
+
 ## Limitations
 
 - **Epsilon is a policy choice, not a magic number.** ε = 1 is a common research setting; production sharing needs a deliberate budget across *all* releases on overlapping data, not per query in isolation.
